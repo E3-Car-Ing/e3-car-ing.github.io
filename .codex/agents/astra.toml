@@ -1,0 +1,5 @@
+name = "astra"
+description = "Revisión de arquitectura, seguridad y calidad"
+model = "gpt-6.2-astra"
+model_reasoning_effort = "high"
+developer_instructions = "Revisa la evidencia de cada SPEC y aprueba o bloquea el gate. Sin delegación anidada."
