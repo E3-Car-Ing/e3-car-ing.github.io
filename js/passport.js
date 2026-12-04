@@ -1,12 +1,12 @@
-import { clearBlobs, readBlob, removeBlobs, saveFiles, updateAttachmentRefs, withAttachmentLock } from './attachments.js?v=20261204b';
-import { eventFields } from './chat.js?v=20261204b';
-import { seed } from './data.js?v=20261204b';
+import { clearBlobs, readBlob, removeBlobs, saveFiles, updateAttachmentRefs, withAttachmentLock } from './attachments.js?v=20261204d';
+import { eventFields } from './chat.js?v=20261204d';
+import { seed } from './data.js?v=20261204d';
 import { confirmContent, eventLinkOptions, fileSize, historyView, vehicleEvents } from './history.js?v=20261204b';
 import { renderPdfPreview } from './pdf-preview.js';
-import { recordFields, validRecord } from './records.js?v=20261204b';
+import { recordFields, validRecord } from './records.js?v=20261204d';
 import { downloadFile, eventLabels } from './reports.js?v=20261204b';
 import { settingsView } from './settings.js?v=20261204b';
-import { newId, validVehicle } from './store.js?v=20261204b';
+import { newId, validVehicle } from './store.js?v=20261204d';
 import { action, dateText, escape, title } from './ui.js?v=20261204b';
 
 const preferenceNames = new Set(['context', 'trips', 'animations', 'reminders', 'language']);

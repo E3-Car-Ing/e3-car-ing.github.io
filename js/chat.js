@@ -1,8 +1,8 @@
-import { engine } from './assistant.js?v=20261204b';
+import { engine } from './assistant.js?v=20261204d';
 import { vehicleHealth } from './health.js?v=20261204b';
-import { commitDraft, editableTypes, makeDraft, recordFields, sameRecord, validRecord } from './records.js?v=20261204b';
+import { commitDraft, editableTypes, makeDraft, recordFields, sameRecord, validRecord } from './records.js?v=20261204d';
 import { eventLabels } from './reports.js?v=20261204b';
-import { newId } from './store.js?v=20261204b';
+import { newId } from './store.js?v=20261204d';
 import { action, eventDate, escape, icon, number, title } from './ui.js?v=20261204b';
 
 const prompts = {

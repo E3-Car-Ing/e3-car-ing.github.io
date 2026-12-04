@@ -1,11 +1,11 @@
 import { routes, route } from './router.js';
-import { carePlanTypes, createStore, newId, nullableKm, storageKey, validCarePlan, validTireCheck, validVehicle } from './store.js?v=20261204b';
+import { carePlanTypes, createStore, newId, nullableKm, storageKey, validCarePlan, validTireCheck, validVehicle } from './store.js?v=20261204d';
 import { tirePositions } from './care.js?v=20261204b';
 import { action, dateText, empty, escape, gauge, icon, localDay, number, title } from './ui.js?v=20261204b';
 import { evaluateSnapshot, simulateScan, systems, vehicleHealth } from './health.js?v=20261204b';
 import { downloadFile, mechanicReport, reportsView, systemDetail } from './reports.js?v=20261204b';
-import { createChat } from './chat.js?v=20261204b';
-import { createPassport } from './passport.js?v=20261204b';
+import { createChat } from './chat.js?v=20261204d';
+import { createPassport } from './passport.js?v=20261204d';
 
 const storage = {
   getItem: key => localStorage.getItem(key),
