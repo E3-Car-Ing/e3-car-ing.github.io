@@ -23,6 +23,10 @@ La corrida final registró cero fallos. Los casos del motor cubren las 46 frases
 
 Firefox y WebKit no estaban instalados en el runtime. Se usaron las dimensiones y la interacción touch emuladas en Edge para las pruebas móviles. No hubo una corrida en un teléfono físico ni con su teclado del sistema. Las simulaciones de datos dan soporte a la demostración de clase.
 
+## Seguimiento de reemplazos
+
+El seguimiento de reemplazos se probó registrando llantas y frenos en Mazda, Nissan y Camry. `tests/e2e/health.mjs` comprueba los meses desde el cambio, la diferencia de odómetro y el recordatorio de revisión. `tests/unit/assistant.test.js` cubre fechas relativas, vehículos separados, odómetros faltantes e intervalos distintos por auto.
+
 ## Paquete
 
 [Inventario del ZIP](release-files.txt). `scripts/verify-package.ps1 -Full` comprueba igualdad SHA-256 por archivo, raíz del ZIP, extracción limpia, respuestas HTTP y navegación con el paquete extraído. La prueba de extracción reutiliza las capturas del paquete y ejecuta las comprobaciones de navegador sin generar otras nuevas.

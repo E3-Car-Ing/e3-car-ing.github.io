@@ -54,3 +54,9 @@ IndexedDB `car-ing-attachments` guarda blobs por generación e identificador. Lo
 
 La carga comprueba tamaño, MIME, extensión y encabezado. Las imágenes deben decodificar y el PDF debe abrir su primera página. PDF.js procesa el contenido local con evaluación de JavaScript, XFA y WASM desactivados. La vista de PDF usa solo un canvas, con dimensiones y tiempo acotados. La interfaz no ofrece OCR.
 
+## Seguimiento de llantas y frenos
+
+Cada auto puede guardar por separado un reemplazo de llantas o pastillas de freno, su fecha y el odómetro de ese día. Reports y el asistente calculan meses transcurridos y kilómetros recorridos usando el registro confirmado y el odómetro del propietario. Las lecturas precargadas quedan identificadas y quedan fuera de ese cálculo.
+
+El intervalo que se captura en Reports es un recordatorio de revisión. Puede venir del manual o del taller y expresarse en kilómetros, meses o ambos. La vida útil se evalúa por el estado de las piezas. El mantenimiento de las llantas incluye revisar la presión en frío y la banda de rodadura. [NHTSA TireWise](https://www.nhtsa.gov/vehicle-safety/tires) · [Guía de pastillas de Toyota](https://www.toyota.com/knowledge-center/car-maintenance/signs-new-brake-pads)
+
