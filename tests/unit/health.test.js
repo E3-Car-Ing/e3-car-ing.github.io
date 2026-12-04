@@ -4,12 +4,13 @@ import { seed } from '../../js/data.js';
 import { evaluateSnapshot, maintenance, simulateScan, vehicleHealth } from '../../js/health.js';
 import { mechanicReport } from '../../js/reports.js';
 
-test('Unmeasured Camry and critical precedence', () => {
+test('Camry has its own preloaded readings and critical readings retain precedence', () => {
   const state = seed();
   const [mazda, nissan, camry] = state.vehicles;
-  assert.deepEqual(state.vehicles.map(vehicle => vehicleHealth(state, vehicle).tone), ['attention', 'good', 'muted']);
+  assert.deepEqual(state.vehicles.map(vehicle => vehicleHealth(state, vehicle).tone), ['attention', 'good', 'good']);
   assert.equal(vehicleHealth(state, { ...mazda, id: 'new' }).score, null);
   assert.deepEqual(vehicleHealth(state, camry).alerts, []);
+  assert.equal(vehicleHealth(state, camry).current.metrics.voltage, 12.7);
   assert.equal(vehicleHealth(state, nissan).coverage, 4);
   const partial = evaluateSnapshot({ vehicleId: 'new', timestamp: new Date(0).toISOString(), metrics: { coolantTemp: 116 }, dtcs: null });
   assert.equal(partial.score, null);
@@ -53,8 +54,9 @@ test('mechanic report reflects readings, limits, sources and isolated events', (
   const camry = state.vehicles[2];
   const result = mechanicReport(state, camry, vehicleHealth(state, camry));
   assert.match(result, /Toyota Camry/);
-  assert.match(result, /Diagnostic codes · Check soon/);
-  assert.match(result, /Odometer · Not recorded/);
+  assert.match(result, /Diagnostic codes · None listed/);
+  assert.match(result, /Odometer · 78,640 km \(Preloaded mileage\)/);
+  assert.match(result, /General maintenance visit/);
   assert.match(result, /Coolant level · Check soon/);
   assert.doesNotMatch(result, /P0217|Coolant top-up/);
   assert.doesNotMatch(result, /Mazda|Example oil and filter service/);
