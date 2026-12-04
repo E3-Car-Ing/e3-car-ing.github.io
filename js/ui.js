@@ -74,4 +74,3 @@ export function recordNote(event) {
   }
   return event.notes || '';
 }
-
