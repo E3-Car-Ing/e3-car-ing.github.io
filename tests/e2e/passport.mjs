@@ -172,7 +172,7 @@ try {
     const pngItem = page.getByRole('heading', { name: 'receipt-first.png', exact: true }).locator('xpath=ancestor::li');
     await pngItem.getByRole('button', { name: 'Preview', exact: true }).click();
     const preview = page.getByRole('dialog');
-    await preview.waitFor();
+    await preview.locator('img').waitFor();
     assert.equal(await preview.locator('img').count(), 1, 'Image preview did not render safely');
     await page.keyboard.press('Escape');
     const pdfItem = page.getByRole('heading', { name: 'service-second.pdf', exact: true }).locator('xpath=ancestor::li');
@@ -242,8 +242,8 @@ try {
     await page.getByRole('link', { name: 'Settings', exact: true }).click();
 
     await page.getByRole('checkbox', { name: /Use city and driving profile in chat/ }).check();
-    await page.getByRole('checkbox', { name: /Show example trips/ }).check();
-    await page.getByRole('heading', { name: 'Example trips', exact: true }).waitFor();
+    await page.getByRole('checkbox', { name: /Show preloaded trips/ }).check();
+    await page.getByRole('heading', { name: 'Preloaded trips', exact: true }).waitFor();
     await page.getByRole('checkbox', { name: /Maintenance reminders/ }).uncheck();
     await page.getByRole('checkbox', { name: /Animate assistant replies/ }).uncheck();
     await page.getByLabel('Assistant language', { exact: true }).selectOption('es');
@@ -276,14 +276,14 @@ try {
     assert.ok(exported.events.some(item => item.id === 'qa-fixture-brakes'));
     assert.ok(exported.attachments.some(item => item.name === 'reset-fixture.png'));
 
-    await page.getByRole('button', { name: 'Restore example cars', exact: true }).click();
+    await page.getByRole('button', { name: 'Restore starter garage', exact: true }).click();
     const resetDialog = page.getByRole('dialog');
     await resetDialog.waitFor();
     await page.keyboard.press('Escape');
     assert.ok((await stateOf(page)).events.some(item => item.id === 'qa-fixture-brakes'), 'Escape reset data before confirmation');
-    await page.getByRole('button', { name: 'Restore example cars', exact: true }).click();
+    await page.getByRole('button', { name: 'Restore starter garage', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Reset', exact: true }).click();
-    await page.getByText('Example cars restored. Local attachment files were cleared.', { exact: true }).waitFor();
+    await page.getByText('Starter garage restored. Local attachment files were cleared.', { exact: true }).waitFor();
     state = await stateOf(page);
     assert.equal(state.events.some(item => item.id?.startsWith('qa-fixture-')), false);
     assert.equal(state.attachments.length, 0);

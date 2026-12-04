@@ -116,19 +116,19 @@ try {
       page.setDefaultTimeout(8000);
       await page.goto(`${baseUrl}/Car-ing/#home`, { timeout: 8000 });
       await page.getByLabel('Vehicle', { exact: true }).selectOption('demo-camry');
-      await page.getByText('Unknown', { exact: true }).first().waitFor();
+      await page.getByText('Check soon', { exact: true }).first().waitFor();
       assert.equal(await page.getByText('High coolant temperature', { exact: true }).count(), 0);
 
       await page.getByRole('button', { name: 'Manage garage', exact: true }).click();
       await page.getByRole('dialog', { name: 'Manage garage' }).getByRole('button', { name: 'Add vehicle', exact: true }).click();
       const form = page.getByRole('dialog', { name: 'Add vehicle' });
-      await form.getByLabel('Make').fill('Unknown');
-      await form.getByLabel('Model').fill('Demo');
+      await form.getByLabel('Make').fill('Local');
+      await form.getByLabel('Model').fill('Car');
       await form.getByLabel('Year').fill('2024');
       await form.getByLabel('Odometer (km)').fill('0');
       await form.getByRole('button', { name: 'Save vehicle', exact: true }).click();
-      await page.getByRole('heading', { level: 1, name: '2024 Unknown Demo' }).waitFor();
-      await page.getByText('Unknown', { exact: true }).first().waitFor();
+      await page.getByRole('heading', { level: 1, name: '2024 Local Car' }).waitFor();
+      await page.getByText('Check soon', { exact: true }).first().waitFor();
       assert.equal(await page.getByText('30/100', { exact: true }).count(), 0, 'Unknown vehicle inherited a health score');
       await expectNoRuntimeIssues('Critical and unknown health states', run);
     } finally { await run.context.close(); }
@@ -197,6 +197,55 @@ try {
       await page.getByText('No pressure saved', { exact: true }).waitFor();
       assert.equal(await page.getByText('31 psi', { exact: true }).count(), 0);
       await expectNoRuntimeIssues('Tire pressure log', run);
+    } finally { await run.context.close(); }
+  });
+
+  await scenario('Track actual tire and brake replacement mileage for all three vehicles', async () => {
+    const run = await openIsolatedPage(browser, baseUrl);
+    try {
+      const { page } = run;
+      page.setDefaultTimeout(8000);
+      await page.goto(`${baseUrl}/Car-ing/#reports`);
+      const date = new Date();
+      date.setDate(1);
+      date.setMonth(date.getMonth() - 6);
+      const replacementDate = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), '01'].join('-');
+      const plans = [['Tires', '24000'], ['Brakes', '36000']];
+      const vehicles = ['demo-mazda', 'demo-march', 'demo-camry'];
+      for (const [index, id] of vehicles.entries()) {
+        const odometer = 20000 + 1000 * index;
+        await page.getByLabel('Vehicle', { exact: true }).selectOption(id);
+        for (const [system, limit] of plans) {
+          const details = page.getByRole('button', { name: 'View ' + system + ' details', exact: true });
+          await details.click();
+          let dialog = page.getByRole('dialog');
+          await dialog.getByRole('button', { name: 'Log replacement', exact: true }).click();
+          await dialog.getByLabel('Date', { exact: true }).fill(replacementDate);
+          await dialog.getByLabel('Mileage (km)', { exact: true }).fill(String(odometer - 1500 - index));
+          await dialog.getByRole('button', { name: 'Save event', exact: true }).click();
+          await page.getByRole('link', { name: 'Reports', exact: true }).click();
+          await details.click();
+          await dialog.getByRole('button', { name: 'Set reminder or odometer', exact: true }).click();
+          await dialog.getByLabel('Current odometer (km)', { exact: true }).fill(String(odometer));
+          await dialog.getByLabel('Review after (km)', { exact: true }).fill(limit);
+          await dialog.getByLabel('Review after (months)', { exact: true }).fill('24');
+          await dialog.getByRole('button', { name: 'Save maintenance settings', exact: true }).click();
+          await dialog.getByText(new Intl.NumberFormat('en-US').format(1500 + index) + ' km', { exact: true }).waitFor();
+          await dialog.getByText(new Intl.NumberFormat('en-US').format(Number(limit)) + ' km or 2 years', { exact: true }).waitFor();
+          await dialog.getByText('6 months', { exact: true }).waitFor();
+          await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+        }
+      }
+      await page.reload();
+      const saved = await stateOf(page);
+      for (const id of vehicles) {
+        const vehicle = saved.vehicles.find(item => item.id === id);
+        assert.equal(vehicle.odometerReported, true);
+        assert.equal(vehicle.carePlans['tire-replacement'].distanceKm, 24000);
+        assert.equal(vehicle.carePlans['brake-replacement'].months, 24);
+        assert.equal(saved.events.filter(item => item.vehicleId === id && item.type.endsWith('-replacement')).length, 2);
+      }
+      await expectNoRuntimeIssues('Replacement tracking', run);
     } finally { await run.context.close(); }
   });
 } finally {
