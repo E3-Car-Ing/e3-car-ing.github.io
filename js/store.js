@@ -1,4 +1,4 @@
-import { seed, starterCamry, starterCamryEvent, starterSnapshots } from './data.js?v=20261204d';
+import { seed, starterCamry, starterCamryEvent, starterSnapshots } from './data.js?v=20261204e';
 import { evaluateSnapshot, readings } from './health.js?v=20261204b';
 import { allowedMimes, attachmentGeneration, fileLimits } from './file-config.js';
 import { tirePositions, validPsi, validTargetPsi } from './care.js?v=20261204b';
@@ -17,7 +17,7 @@ export function validVehicle(vehicle) {
         carePlanTypes.includes(type) && validCarePlan(plan)))) &&
     typeof vehicle.city === 'string' && vehicle.city.length <= 80 &&
     ['','mixed','urban','highway'].includes(vehicle.drivingProfile) &&
-    ['unknown','attention','stable','critical','camry'].includes(vehicle.demoScenario) &&
+    ['unknown','attention','stable','critical','camry','camry-critical'].includes(vehicle.demoScenario) &&
     (vehicle.tireCheck === undefined || validTireCheck(vehicle.tireCheck));
 }
 
@@ -108,11 +108,15 @@ export function createStore(storage) {
       parsed.events = parsed.events.filter(item => item.id !== 'seed-coolant-camry' ||
         item.source !== 'Simulated' || item.attachments.length);
     }
-    if (camry?.demoScenario === 'unknown') {
+    if (camry?.demoScenario === 'camry') {
+      camry.demoScenario = starterCamry.demoScenario;
+      // Scan snapshots replay the starter readings. Replace them together with the preset.
+      parsed.snapshots = parsed.snapshots.filter(item => item.vehicleId !== camry.id).concat(starterSnapshots(camry));
+    } else if (camry?.demoScenario === 'unknown') {
       camry.demoScenario = starterCamry.demoScenario;
       if (camry.odometerKm === null) camry.odometerKm = starterCamry.odometerKm;
       else camry.odometerReported = true;
-      if (!parsed.snapshots.some(item => item.vehicleId === camry.id)) parsed.snapshots.push(...starterSnapshots(camry));
+      parsed.snapshots = parsed.snapshots.filter(item => item.vehicleId !== camry.id).concat(starterSnapshots(camry));
       if (!parsed.events.some(item => item.vehicleId === camry.id)) parsed.events.push(starterCamryEvent());
     }
     return parsed;

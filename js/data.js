@@ -9,14 +9,14 @@ const sampleReadings = {
     { metrics: { rpm: 770, load: 15, coolantTemp: 87, voltage: 12.7, pressure: 33 }, dtcs: [] },
     { metrics: { rpm: 780, load: 16, coolantTemp: 88, voltage: 12.8, pressure: 33 }, dtcs: [] },
   ],
-  camry: [
-    { metrics: { rpm: 730, load: 16, coolantTemp: 89, voltage: 12.6 }, dtcs: [] },
-    { metrics: { rpm: 750, load: 18, coolantTemp: 90, voltage: 12.7 }, dtcs: [] },
+  'camry-critical': [
+    { metrics: { rpm: 730, load: 16, coolantTemp: 90, voltage: 12.6 }, dtcs: [] },
+    { metrics: { rpm: 750, load: 18, coolantTemp: 118, voltage: 12.7 }, dtcs: [] },
   ],
 };
 
 const dates = ['2026-11-24T16:00:00.000Z', '2026-12-01T16:00:00.000Z'];
-export const starterCamry = { id: 'demo-camry', make: 'Toyota', model: 'Camry', year: 2020, odometerKm: 78640, demoScenario: 'camry' };
+export const starterCamry = { id: 'demo-camry', make: 'Toyota', model: 'Camry', year: 2020, odometerKm: 78640, demoScenario: 'camry-critical' };
 
 export function starterSnapshots(vehicle) {
   return (sampleReadings[vehicle.demoScenario] || []).map((sample, index) =>
