@@ -22,6 +22,25 @@ const baseContext = overrides => ({
 const validDraft = overrides => ({ type: 'oil', date: null, datePrecision: 'unknown', mileageKm: null, notes: '', source: 'Reported', ...overrides });
 const ask = (message, context = baseContext(), history = []) => reply({ vehicleId: 'demo-mazda', message, context, history });
 
+test('Brake life and tire checks answer relative dates without inventing readings', () => {
+  const brakes = ask('Si cambié los frenos hace 3 meses, ¿cuánto les queda?');
+  assert.equal(brakes.intent, 'brakes');
+  assert.match(brakes.text, /🔧.*3 meses.*grosor/i);
+  assert.equal(brakes.action, null);
+  const prompt = 'Si cambien hace 1 año mis llantas cuando deberia revisarlas';
+  const tires = ask(prompt);
+  assert.equal(tires.intent, 'tires');
+  assert.match(tires.text, /🛞.*1 año.*cada mes.*frío/i);
+  assert.doesNotMatch(tires.text, /\d+ psi/i);
+  const context = baseContext();
+  context.vehicle.tireCheck = { date: '2026-12-01', psi: { frontLeft: 32.5 } };
+  assert.match(ask(prompt, context).text, /2026-12-01.*Delantera izquierda: 32.5 psi/i);
+  const entry = ask('Cambié las pastillas hace 3 meses.');
+  assert.equal(entry.action?.type, 'draft');
+  assert.equal(entry.action.draft.type, 'brake-replacement');
+  assert.equal(entry.action.draft.date, '2026-09-03');
+});
+
 const alternatePrompts = [
   ['How is my vehicle doing?', 'health'],
   ['Compare these readings with the prior sample.', 'changes'],
@@ -62,6 +81,7 @@ test('all 46 supplied English and Spanish assistant examples map to expected int
     assert.equal(result.language, sample.language, `${sample.id} language`);
     assert.equal(typeof result.text, 'string');
     assert.ok(result.text.length > 0);
+    assert.doesNotMatch(result.text, /\b(?:examples?|samples?|demos?|simulat\w*|ejemplos?|de muestra|simulad\w*)\b/i);
     assert.ok(Array.isArray(result.suggestions));
   }
 });
@@ -83,7 +103,7 @@ test('Spanish and English reply languages follow the message or explicit setting
   assert.match(spanish.text, /coche|datos|lecturas/i);
   const english = ask('How is my car doing?');
   assert.equal(english.language, 'en');
-  assert.match(english.text, /example|readings|car/i);
+  assert.match(english.text, /readings|car/i);
   const configuredSpanish = ask('How is my car doing?', baseContext({ settings: { language: 'es' } }));
   assert.equal(configuredSpanish.language, 'es');
   assert.match(configuredSpanish.text, /coche|datos|lecturas/i);
@@ -92,19 +112,19 @@ test('Spanish and English reply languages follow the message or explicit setting
 test('health and measurement replies use only supplied context and avoid safety guarantees', () => {
   const health = ask('How is my car doing?');
   assert.match(health.text, /3 of 5 systems/i);
-  assert.match(health.text, /can’t tell you if it’s safe/i);
+  assert.match(health.text, /can’t check its condition/i);
   const unknown = ask('How is my car doing?', baseContext({ health: { status: 'Unknown', coverage: 0, body: 'No readings.' } }));
-  assert.match(unknown.text, /aren’t enough readings/i);
-  assert.match(unknown.text, /can’t tell you if it’s safe/i);
+  assert.doesNotMatch(unknown.text, /3 of 5 systems/i);
+  assert.match(unknown.text, /can’t check its condition/i);
   const code = ask('What does the check engine light mean?', baseContext({ health: { current: { dtcs: null } } }));
-  assert.match(code.text, /no diagnostic codes/i);
+  assert.match(code.text, /don’t have diagnostic codes/i);
   assert.doesNotMatch(code.text, /P0\d{3}/);
   assert.match(ask('Why is my battery flagged?').text, /12\.1 V/);
   assert.doesNotMatch(ask('Why is my battery flagged?').text, /battery has failed/i);
   assert.match(ask('Is my coolant temperature normal?').text, /92 °C/);
   assert.match(ask('Is my coolant temperature normal?').text, /coolant level is unknown/i);
-  assert.match(ask('Why are my brakes listed as unknown?').text, /pads are/i);
-  assert.match(ask('What about my tires?', baseContext({ health: { current: { metrics: {} } } })).text, /don’t have a tire pressure reading/i);
+  assert.match(ask('Why are my brakes listed as unknown?').text, /thickness check/i);
+  assert.match(ask('What about my tires?', baseContext({ health: { current: { metrics: {} } } })).text, /haven’t saved a pressure reading/i);
   assert.match(ask('What should I check before a road trip?').text, /in-person check/i);
 });
 
@@ -210,7 +230,7 @@ test('changes compares actual available metrics without claiming broader history
   const comparison = ask('What changed this week?');
   assert.equal(comparison.intent, 'changes');
   assert.match(comparison.text, /battery voltage from 12\.6 to 12\.1 V/i);
-  assert.match(comparison.text, /doesn’t mean something is broken/i);
+  assert.match(comparison.text, /don’t come from your car’s sensors/i);
   const missing = ask('What changed this week?', baseContext({ health: { current: { metrics: { voltage: 12.1 } }, previous: null } }));
   assert.match(missing.text, /don’t have an earlier reading/i);
 });
