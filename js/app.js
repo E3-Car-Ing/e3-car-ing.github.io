@@ -48,10 +48,9 @@ function alertRow(alert) {
 }
 
 function nav(page) {
-  const emojis = { home: '🏠', reports: '📋', history: '📔', settings: '⚙️' };
   return '<nav class="nav" aria-label="Primary">' + routes.map(key =>
     '<a href="#' + key + '"' + (key === page ? ' aria-current="page"' : '') + '>' +
-    '<span class="nav-emoji" aria-hidden="true">' + emojis[key] + '</span><span>' + labels[key] + '</span></a>').join('') + '</nav>';
+    icon(key) + '<span>' + labels[key] + '</span></a>').join('') + '</nav>';
 }
 
 function garage(state, vehicle) {
@@ -300,7 +299,7 @@ function tirePressureForm(vehicle, button) {
   const field = (label, key, value) => '<label>' + label + '<input name="' + key +
     '" type="number" inputmode="decimal" step="0.1" min="0" max="150" value="' + escape(value) + '"></label>';
   const today = localDay(new Date());
-  modal('🛞 Log tire pressure', '<p>Use a gauge when the tires are cold. Leave any tire you didn’t measure blank.</p>' +
+  modal('Log tire pressure', '<p>Use a gauge when the tires are cold. Leave any tire you didn’t measure blank.</p>' +
     '<form id="tire-pressure-form" data-vehicle-id="' + escape(vehicle.id) +
     '"><div class="form-grid"><label>Date checked<input type="date" name="date" value="' +
     today + '" max="' + today + '" required></label>' +
