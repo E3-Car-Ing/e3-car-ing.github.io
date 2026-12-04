@@ -1,10 +1,11 @@
 import { routes, route } from './router.js';
-import { createStore, newId, storageKey, validVehicle } from './store.js?v=20261204';
+import { createStore, newId, storageKey, validTireCheck, validVehicle } from './store.js?v=20261205';
+import { tirePositions } from './care.js?v=20261205';
 import { action, dateText, empty, escape, gauge, icon, localDay, number, title } from './ui.js?v=20261204';
-import { evaluateSnapshot, simulateScan, systems, vehicleHealth } from './health.js?v=20261204';
-import { downloadFile, mechanicReport, reportsView, systemDetail } from './reports.js?v=20261204';
-import { createChat } from './chat.js?v=20261204';
-import { createPassport } from './passport.js?v=20261204';
+import { evaluateSnapshot, simulateScan, systems, vehicleHealth } from './health.js?v=20261205';
+import { downloadFile, mechanicReport, reportsView, systemDetail } from './reports.js?v=20261205';
+import { createChat } from './chat.js?v=20261205';
+import { createPassport } from './passport.js?v=20261205';
 
 const storage = {
   getItem: key => localStorage.getItem(key),
@@ -47,9 +48,10 @@ function alertRow(alert) {
 }
 
 function nav(page) {
+  const emojis = { home: '🏠', reports: '📋', history: '📔', settings: '⚙️' };
   return '<nav class="nav" aria-label="Primary">' + routes.map(key =>
     '<a href="#' + key + '"' + (key === page ? ' aria-current="page"' : '') + '>' +
-    icon(key) + '<span>' + labels[key] + '</span></a>').join('') + '</nav>';
+    '<span class="nav-emoji" aria-hidden="true">' + emojis[key] + '</span><span>' + labels[key] + '</span></a>').join('') + '</nav>';
 }
 
 function garage(state, vehicle) {
@@ -80,9 +82,9 @@ function home(vehicle, health) {
     '</div><div><h2>Check My Car</h2><p>Review the readings you have</p></div></div>' +
     '<p>' + (health.current ? 'See what stands out in the example readings for this car.' :
       'There are no readings for this car yet. You can still keep track of services and receipts.') + '</p>' +
-    (vehicle ? scanning ? action('Cancel scan', 'cancel-scan', { id: 'cancel-scan' }) :
+    (vehicle && health.coverage ? scanning ? action('Cancel scan', 'cancel-scan', { id: 'cancel-scan' }) :
       action('Check My Car', 'scan', { className: 'primary', icon: 'activity', id: 'scan-button' }) : '') + scanStatus +
-    '<div class="odometer"><span>Odometer</span><strong>' + (vehicle ? number(vehicle.odometerKm) + ' <small>km</small>' : '—') +
+    '<div class="odometer"><span>Odometer</span><strong>' + (vehicle?.odometerKm != null ? number(vehicle.odometerKm) + ' <small>km</small>' : 'Not recorded') +
     '</strong></div></section></div>' +
     '<section class="panel attention-card"><div class="section-row"><h2>Needs attention</h2><a href="#reports">View reports ' +
     icon('chevron') + '</a></div>' +
@@ -172,7 +174,7 @@ function vehicleForm(vehicle) {
     '"><div class="form-grid">' + field('Make', 'make', 'required maxlength="60" autofocus') +
     field('Model', 'model', 'required maxlength="60"') +
     field('Year', 'year', 'required type="number" min="1886" max="' + (new Date().getFullYear() + 2) + '"') +
-    field('Odometer (km)', 'odometerKm', 'required type="number" min="0" max="2000000"') +
+    field('Odometer (km)', 'odometerKm', 'type="number" min="0" max="2000000"') +
     field('City', 'city', 'maxlength="80"') + '<label>Driving profile<select name="drivingProfile">' +
     [['', 'Optional'], ['mixed', 'Mixed'], ['urban', 'Urban'], ['highway', 'Highway']].map(([value, name]) =>
       '<option value="' + value + '"' + (vehicle?.drivingProfile === value ? ' selected' : '') + '>' + name + '</option>').join('') +
@@ -182,17 +184,45 @@ function vehicleForm(vehicle) {
 
 document.addEventListener('submit', event => {
   if (passport.submit(event)) return;
+  if (event.target.id === 'tire-pressure-form') {
+    event.preventDefault();
+    const form = event.target;
+    const values = new FormData(form);
+    const readPsi = name => values.get(name) ? Number(values.get(name)) : null;
+    const psi = Object.fromEntries(tirePositions.map(({ key }) => [key, readPsi(key)]));
+    const check = { psi, date: values.get('date'), target: { front: readPsi('front'), rear: readPsi('rear') } };
+    const error = form.querySelector('.form-error');
+    if (!validTireCheck(check) || check.date > localDay(new Date())) {
+      error.textContent = 'Choose a date up to today and enter at least one pressure you measured.';
+      return;
+    }
+    const saved = store.dispatch(state => {
+      if (state.activeId !== form.dataset.vehicleId) return;
+      const vehicle = state.vehicles.find(item => item.id === state.activeId);
+      if (!vehicle) return;
+      vehicle.tireCheck = check;
+      return state;
+    }, { durable: true });
+    if (!saved) {
+      error.textContent = 'We couldn’t save your check. Make sure the right car is selected and try again.';
+      return;
+    }
+    render();
+    dialog.close();
+    document.querySelector('[data-action="tire-pressure"]')?.focus();
+    return;
+  }
   if (event.target.id !== 'vehicle-form') return;
   event.preventDefault();
   const data = Object.fromEntries(new FormData(event.target));
   const previous = store.getState().vehicles.find(vehicle => vehicle.id === event.target.dataset.id);
   const vehicle = {
     ...previous, id: previous?.id || newId(), demoScenario: previous?.demoScenario || 'unknown',
-    make: data.make.trim(), model: data.model.trim(), year: Number(data.year), odometerKm: Number(data.odometerKm),
+    make: data.make.trim(), model: data.model.trim(), year: Number(data.year), odometerKm: data.odometerKm === '' ? null : Number(data.odometerKm),
     city: data.city.trim(), drivingProfile: data.drivingProfile,
   };
   if (!validVehicle(vehicle)) {
-    event.target.querySelector('.form-error').textContent = 'Enter a valid make, model, year and odometer.';
+    event.target.querySelector('.form-error').textContent = 'Check the make, model, year and any mileage you entered.';
     return;
   }
   if (!previous) {
@@ -226,6 +256,23 @@ function endScan(showNotice) {
     render();
     document.querySelector('#scan-button')?.focus();
   }
+}
+
+function tirePressureForm(vehicle, button) {
+  const old = vehicle.tireCheck;
+  const field = (label, key, value) => '<label>' + label + '<input name="' + key +
+    '" type="number" inputmode="decimal" step="0.1" min="0" max="150" value="' + escape(value) + '"></label>';
+  const today = localDay(new Date());
+  modal('🛞 Log tire pressure', '<p>Use a gauge when the tires are cold. Leave any tire you didn’t measure blank.</p>' +
+    '<form id="tire-pressure-form" data-vehicle-id="' + escape(vehicle.id) +
+    '"><div class="form-grid"><label>Date checked<input type="date" name="date" value="' +
+    today + '" max="' + today + '" required></label>' +
+    tirePositions.map(({ key, en }) => field(en + ' (psi)', key, null)).join('') + '</div>' +
+    '<p>Add the cold pressure from your driver’s door label if you want a comparison.</p><div class="form-grid">' +
+    field('Front door-label target (psi)', 'front', old?.target.front) +
+    field('Rear door-label target (psi)', 'rear', old?.target.rear) + '</div>' +
+    '<p class="form-error" role="alert"></p><div class="dialog-actions"><button class="button primary">Save pressure check</button>' +
+    action('Cancel', 'close') + '</div></form>', button);
 }
 
 async function checkVehicle(vehicle) {
@@ -321,6 +368,9 @@ document.addEventListener('click', event => {
     }
     case 'scan': void checkVehicle(vehicle); break;
     case 'cancel-scan': endScan(true); break;
+    case 'tire-pressure':
+      if (vehicle) tirePressureForm(vehicle, button);
+      break;
     case 'system-detail': {
       const system = systems.find(item => item.id === button.dataset.system);
       if (!vehicle || !system) break;

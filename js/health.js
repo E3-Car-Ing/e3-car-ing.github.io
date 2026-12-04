@@ -40,7 +40,7 @@ export function maintenance(state, vehicle) {
   const last = dated && undated && dated.mileageKm !== null && undated.mileageKm > dated.mileageKm ?
     undated : dated || undated || oil[0] || null;
   const interval = state.settings.interval;
-  const remaining = last?.mileageKm != null && vehicle.odometerKm >= last.mileageKm ?
+  const remaining = last?.mileageKm != null && vehicle.odometerKm !== null && vehicle.odometerKm >= last.mileageKm ?
     last.mileageKm + interval - vehicle.odometerKm : null;
   return { last, remaining, interval };
 }

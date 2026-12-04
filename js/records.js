@@ -1,6 +1,6 @@
-import { isoDay, newId, nullableKm } from './store.js';
+import { isoDay, newId, nullableKm } from './store.js?v=20261205';
 
-export const editableTypes = ['oil', 'coolant', 'brakes', 'tire', 'symptom', 'service'];
+export const editableTypes = ['oil', 'coolant', 'brakes', 'brake-replacement', 'tire', 'tire-replacement', 'symptom', 'service'];
 export const precisions = ['day', 'approximate', 'unknown'];
 
 export function recordFields(form) {
