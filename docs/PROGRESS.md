@@ -15,3 +15,5 @@ La actualización de mantenimiento retira las lecturas precargadas del Camry, pe
 
 El seguimiento de reemplazos en Reports y en el asistente muestra el tiempo y la distancia desde el último cambio confirmado. La distancia se calcula con las dos lecturas de odómetro que registró el propietario. Los recordatorios de revisión se guardan por vehículo y por tipo de mantenimiento. Las etiquetas de datos faltantes muestran «Check soon».
 
+El Camry incorpora lecturas precargadas de motor, batería y temperatura, kilometraje y un registro de mantenimiento. La actualización conserva el kilometraje, los servicios y las mediciones guardadas por el propietario.
+
