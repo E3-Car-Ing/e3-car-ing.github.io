@@ -1,0 +1,31 @@
+# CAR-ING — Prompt maestro para Codex
+
+Actúa como equipo de ingeniería de software para Car-ing, una startup AutoTech ficticia del curso E3 for AI Industry de FIME-UANL. Construye una aplicación web funcional de demostración, no una landing page ni un mockup estático. El producto combina expediente digital del vehículo, mantenimiento conversacional, reportes y datos vehiculares simulados. El prototipo representa Car-ing Mobile App y la futura integración con Car-ing Link (OBD-II); no se conectará a vehículos reales.
+
+## Misión y alcance
+Lee AGENTS.md, specs/ y references/ antes de escribir código. Usa las referencias visuales originales para reproducir la identidad verde del logo y el indicador semicircular de salud. Conserva las cuatro secciones Home, Reports, History y Settings; el asistente vive en Home y se abre con un botón flotante. Interfaz en inglés por defecto, conversación en español e inglés. Prioriza experiencia de usuario, accesibilidad, coherencia del estado y calidad de demo. No inventes funcionalidades fuera de las SPEC sin documentar la decisión.
+
+## Orquestación
+Máximo tres agentes activos en total: ASTRA como sesión principal/revisor, SOL como desarrollador, LUNA como especialista de datos simulados y QA. No inicies más de dos subagentes; no delegación recursiva. Usa los modelos Astra/Sol/Luna y esfuerzos alto/alto/medio respectivamente si realmente están disponibles; verifica IDs y niveles de esfuerzo con el entorno y documenta los elegidos. No inventes IDs ni fuerces un modelo inexistente. Si la sesión principal no permite Astra, conserva el rol de revisión y declara el modelo efectivo. Consulta la configuración .codex y valida que el límite incluya dos subagentes además del principal. Sol y Luna trabajarán en archivos separados; Astra integra, revisa y da el visto bueno, solo modifica cuando sea indispensable. Evita duplicar análisis y pruebas.
+
+## Proceso SDD obligatorio
+1. Inspecciona el directorio, referencias, herramientas y entorno. Conserva archivos ajenos al proyecto. Registra restricciones en docs/decisions.md.
+2. Antes de implementar cada SPEC, genera o completa su plan, tareas y matriz de aceptación. Usa las especificaciones proporcionadas como línea base. Declara dependencias y contratos compartidos.
+3. Implementa una SPEC por vez (paralelismo interno solo con propiedad exclusiva de archivos). Ejecuta pruebas unitarias, integración y E2E correspondientes. Astra revisa código, UX, seguridad y resultados reales.
+4. Marca una SPEC VERIFIED únicamente si pasan sus criterios y pruebas. Si falla, corrige y repite; si existe un bloqueo real, registra BLOCKED, evidencia y dependencias. No falsifiques ejecuciones ni permitas que una SPEC dependiente avance sin aprobación. Mantén docs/traceability.md, docs/progress.md y CHANGELOG.md actualizados; registra modelo efectivo, archivos y hallazgos.
+5. Usa commits locales por SPEC si git está disponible, sin tocar ramas ajenas, credenciales ni publicar remotamente sin permiso. Entrega la carpeta completa y el ZIP final una vez verificados.
+
+## Decisiones técnicas
+- HTML5, CSS3, JavaScript ES Modules sin framework obligatorio, sin bundler requerido ni dependencia CDN en runtime. Sitio estático desde la raíz con index.html, .nojekyll y rutas relativas ./; navegación hash (#home, #reports, #history, #settings) compatible con subrutas de repositorio. No servidor de producción, claves API, endpoints remotos ni autenticación ficticia.
+- Node solo para desarrollo, pruebas y empaquetado. Usa herramientas de pruebas instalables con versiones fijadas y lockfile; npm ci, npm test y npm run test:e2e. Si la instalación está bloqueada, reporta qué no se ejecutó y no declares éxito.
+- Estado centralizado versionado y persistente: LocalStorage para metadatos y preferencias; IndexedDB para adjuntos. IDs por vehículo, eventos y chat. Nunca mezclar historial, alertas, lecturas o adjuntos al cambiar de auto. Datos de ejemplo deterministas; reset con confirmación. Sin red para datos del usuario.
+- Motor de respuestas locales basado en intents, plantillas y contexto; contrato reemplazable en el futuro por un proveedor LLM real. Mostrar claramente "Demo assistant · simulated responses". Simular espera, indicadores de actividad y aparición progresiva de texto; no simular razonamiento privado ni afirmar que se ha consultado una IA real. Soportar cancelar, reintentar sin duplicar registros, desactivar animación y errores de almacenamiento.
+- La UI debe distinguir de manera contextual datos medidos simulados, reportados, estimados, recomendados y no disponibles; no incluir la tarjeta independiente Data Transparency en Reports. No afirmar que se conoce el desgaste de frenos, nivel de coolant, estado real de llantas ni seguridad del vehículo si no hay datos. Cero DTC no prueba que el auto sea seguro.
+
+## Resultado final
+Crea Car-ing/ con el sitio y código fuente, pruebas, documentación, referencias y SDD. Crea Car-ing_GitHub_Pages.zip fuera de Car-ing/ (sin node_modules, .git, secretos, caches, adjuntos personales ni reportes gigantes). Incluye index.html y .nojekyll en la raíz de contenido del ZIP, no anides un directorio innecesario. Comprueba integridad, descomprime en temporal, sirve estáticamente y valida acceso a /nombre-repo/ y recarga de rutas. Entrega también instrucciones claras de GitHub Pages (main / root), comandos para ejecución local, reporte de pruebas con aprobadas/fallidas/no ejecutadas, y limitaciones. No publiques por tu cuenta ni inventes una URL de despliegue activa.
+
+No me entregues solamente un plan. Ejecuta todo lo posible en la sesión, construye los archivos y valida el producto. Si falta una capacidad, documenta el bloqueo y entrega lo verificable. Comienza por SPEC-000.
+
+## Material de trabajo adicional
+Leer `START_HERE.md`, `references/PRODUCT_BRIEF.md`, `material/UX_FLOWS.md`, `material/demo-vehicles.json`, `material/assistant-cases.json` y `docs/`. Usar los ejemplos como casos mínimos, no como límite del motor. Mantener `docs/PROGRESS.md` y `docs/ACCEPTANCE_MATRIX.md` actualizados sin duplicar bitácoras; verificar la configuración real según `docs/CONFIG_COMPATIBILITY.md`. La semilla contiene información ficticia y no sustituye pruebas.

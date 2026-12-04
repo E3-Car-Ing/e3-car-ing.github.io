@@ -1,0 +1,9 @@
+node_modules/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.zip
+local-user-data/
