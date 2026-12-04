@@ -14,7 +14,8 @@
 | QA-10 | Registro aceite conversacional | Confirmación, persistencia, recordatorio recalculado | VERIFIED · assistant.mjs, records.test.js y health.test.js |
 | QA-11 | Negación, ambigüedad, cancelación | Sin evento no autorizado | VERIFIED · assistant.test.js · negación, ambigüedad, confirmación y cancelación |
 | QA-12 | Reintento y doble click | Sin duplicar eventos | VERIFIED · assistant.mjs y records.test.js · reintento, doble confirmación y borrador revisado |
-| QA-13 | Adjuntar foto y PDF en tandas | Ambos persisten tras recarga y aislados por auto | VERIFIED · passport.mjs · dos tandas, recarga, vínculo, descarga y borrado |
+| QA-13 | Adjuntar foto y PDF en tandas | Ambos persisten tras recarga y aislados por auto | VERIFIED · passport.mjs · selector personalizado, dos tandas, recarga, vínculo, vista previa, descarga y borrado |
+| QA-23 | Agregar un evento desde el historial | El formulario guarda el evento para el coche seleccionado y lo muestra tras recargar | VERIFIED · passport.mjs · Add Event |
 | QA-14 | Adjunto inválido/grande | Rechazo legible, historial intacto | VERIFIED · passport.mjs y attachments.test.js · inválidos, truncados, 5 MB y 20 MB |
 | QA-15 | Reporte mecánico | Refleja auto y eventos actuales, descarga/vista imprimible | VERIFIED · health.mjs y release.mjs · TXT y salida PDF |
 | QA-16 | Consentimientos | Afectan contexto, sin red ni GPS | VERIFIED · passport.mjs y attachments.test.js · opt-in de contexto y viajes |
