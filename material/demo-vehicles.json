@@ -1,0 +1,65 @@
+{
+  "note": "Datos ficticios iniciales para implementación; métricas y score no equivalen a un diagnóstico. Usar como semilla y documentar cambios.",
+  "vehicles": [
+    {
+      "id": "demo-mazda",
+      "make": "Mazda",
+      "model": "3",
+      "year": 2021,
+      "odometerKm": 62480,
+      "scenario": "stable_with_attention",
+      "city": "Monterrey",
+      "drivingProfile": "mixed",
+      "demoOilIntervalKm": 8000,
+      "lastOilKm": 57000,
+      "alerts": [
+        "battery_trend",
+        "upcoming_oil"
+      ],
+      "coolantLevel": null,
+      "brakePadWear": null,
+      "tirePressure": null
+    },
+    {
+      "id": "demo-march",
+      "make": "Nissan",
+      "model": "March",
+      "year": 2026,
+      "odometerKm": 2830,
+      "scenario": "stable",
+      "city": "Monterrey",
+      "drivingProfile": "urban",
+      "demoOilIntervalKm": 8000,
+      "lastOilKm": null,
+      "alerts": [],
+      "coolantLevel": null,
+      "brakePadWear": null,
+      "tirePressure": null
+    },
+    {
+      "id": "demo-camry",
+      "make": "Toyota",
+      "model": "Camry",
+      "year": 2020,
+      "odometerKm": 74910,
+      "scenario": "critical_simulated",
+      "city": "Monterrey",
+      "drivingProfile": "mixed",
+      "demoOilIntervalKm": 8000,
+      "lastOilKm": null,
+      "alerts": [
+        "simulated_high_coolant_temperature"
+      ],
+      "coolantLevel": null,
+      "brakePadWear": null,
+      "tirePressure": null
+    }
+  ],
+  "rules": [
+    "Consent for optional city/use context defaults off.",
+    "All seed data fictional; new cars start unknown.",
+    "Intervals are demo settings, not manufacturer recommendations.",
+    "Critical alert overrides score.",
+    "Unknown fields remain null."
+  ]
+}

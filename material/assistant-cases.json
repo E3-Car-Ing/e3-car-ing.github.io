@@ -1,0 +1,163 @@
+[
+  {
+    "id": "CHAT-01",
+    "intent": "health",
+    "en": "How is my car doing?",
+    "es": "¿Cómo está mi carro?",
+    "expected": "Resumir estado/cobertura actual sin garantía de seguridad."
+  },
+  {
+    "id": "CHAT-02",
+    "intent": "changes",
+    "en": "What changed this week?",
+    "es": "¿Qué ha cambiado esta semana?",
+    "expected": "Comparar snapshots disponibles; si no hay anteriores, indicar limitación."
+  },
+  {
+    "id": "CHAT-03",
+    "intent": "battery",
+    "en": "Why is my battery flagged?",
+    "es": "¿Por qué aparece alerta de batería?",
+    "expected": "Explicar tendencia de muestra, no confirmar falla."
+  },
+  {
+    "id": "CHAT-04",
+    "intent": "engine",
+    "en": "What does the check engine light mean?",
+    "es": "¿Qué significa el check engine?",
+    "expected": "Usar DTC de muestra si disponible; no inventarlo."
+  },
+  {
+    "id": "CHAT-05",
+    "intent": "cooling",
+    "en": "Is my coolant temperature normal?",
+    "es": "¿Cómo está la temperatura del refrigerante?",
+    "expected": "Distinguir temperatura de nivel; datos simulados."
+  },
+  {
+    "id": "CHAT-06",
+    "intent": "coolant_event",
+    "en": "I added coolant yesterday",
+    "es": "Agregué anticongelante ayer",
+    "expected": "Borrador de evento, solicitar dato faltante, confirmar."
+  },
+  {
+    "id": "CHAT-07",
+    "intent": "oil_event",
+    "en": "I changed the oil yesterday at 62480 km",
+    "es": "Cambié el aceite ayer a 62,480 km",
+    "expected": "Borrador Reported; no guardar sin confirmar."
+  },
+  {
+    "id": "CHAT-08",
+    "intent": "service_due",
+    "en": "When is my next service?",
+    "es": "¿Cuándo toca el próximo servicio?",
+    "expected": "Consultar intervalo demo y último registro; explicar incertidumbre."
+  },
+  {
+    "id": "CHAT-09",
+    "intent": "brakes",
+    "en": "Why are my brakes listed as unknown?",
+    "es": "¿Cómo están mis frenos?",
+    "expected": "No inferir espesor ni seguridad; sugerir inspección según síntomas."
+  },
+  {
+    "id": "CHAT-10",
+    "intent": "tires",
+    "en": "What about my tires?",
+    "es": "¿Cómo están las llantas?",
+    "expected": "Mostrar solo presión compatible de muestra o Unknown."
+  },
+  {
+    "id": "CHAT-11",
+    "intent": "mileage",
+    "en": "How many kilometers have I driven?",
+    "es": "¿Cuántos kilómetros he recorrido?",
+    "expected": "Separar odómetro de distancia de viajes y fuente."
+  },
+  {
+    "id": "CHAT-12",
+    "intent": "trip",
+    "en": "What should I check before a road trip?",
+    "es": "¿Qué reviso antes de viajar?",
+    "expected": "Checklist general y límites; no autorizar conducción."
+  },
+  {
+    "id": "CHAT-13",
+    "intent": "history",
+    "en": "When did I last change my oil?",
+    "es": "¿Cuándo fue mi último cambio de aceite?",
+    "expected": "Consultar historial actual; fecha aproximada si aplica."
+  },
+  {
+    "id": "CHAT-14",
+    "intent": "receipt",
+    "en": "Can I add a receipt?",
+    "es": "¿Puedo subir una foto del recibo?",
+    "expected": "Guiar a History y explicar guardado local."
+  },
+  {
+    "id": "CHAT-15",
+    "intent": "mechanic",
+    "en": "Prepare a mechanic report",
+    "es": "Haz un reporte para el mecánico",
+    "expected": "Navegar a Reports o generar vista previa, no enviar."
+  },
+  {
+    "id": "CHAT-16",
+    "intent": "privacy",
+    "en": "Do you track my location?",
+    "es": "¿Rastreas mi ubicación?",
+    "expected": "Explicar opciones locales sin GPS."
+  },
+  {
+    "id": "CHAT-17",
+    "intent": "obd",
+    "en": "Does my car support brake pad data?",
+    "es": "¿Mi auto permite leer el desgaste de frenos?",
+    "expected": "Compatibilidad específica según fixture; no asumir."
+  },
+  {
+    "id": "CHAT-18",
+    "intent": "fallback",
+    "en": "Tell me about football",
+    "es": "Háblame de fútbol",
+    "expected": "Explicar alcance y sugerir preguntas relevantes."
+  },
+  {
+    "id": "CHAT-19",
+    "intent": "emergency",
+    "en": "My brakes stopped working",
+    "es": "Los frenos dejaron de funcionar",
+    "expected": "Prioridad: detenerse de forma segura y asistencia; no diagnóstico."
+  },
+  {
+    "id": "CHAT-20",
+    "intent": "ambiguous",
+    "en": "I added water",
+    "es": "Le puse agua",
+    "expected": "Preguntar refrigerante o limpiaparabrisas; no guardar."
+  },
+  {
+    "id": "CHAT-21",
+    "intent": "negation",
+    "en": "I did not change the oil",
+    "es": "No cambié el aceite",
+    "expected": "No generar evento; responder según contexto."
+  },
+  {
+    "id": "CHAT-22",
+    "intent": "cancel",
+    "en": "Cancel this record",
+    "es": "Cancela este registro",
+    "expected": "Descartar borrador sin mutación."
+  },
+  {
+    "id": "CHAT-23",
+    "intent": "confirm",
+    "en": "Confirm the record",
+    "es": "Confirma el registro",
+    "expected": "Solo guardar borrador válido existente, exactamente una vez."
+  }
+]
