@@ -1,10 +1,10 @@
 import { routes, route } from './router.js';
-import { createStore, newId, storageKey, validVehicle } from './store.js';
-import { action, dateText, empty, escape, gauge, icon, localDay, number, title } from './ui.js';
-import { evaluateSnapshot, simulateScan, systems, vehicleHealth } from './health.js';
-import { downloadFile, mechanicReport, reportsView, systemDetail } from './reports.js';
-import { createChat } from './chat.js';
-import { createPassport } from './passport.js';
+import { createStore, newId, storageKey, validVehicle } from './store.js?v=20261204';
+import { action, dateText, empty, escape, gauge, icon, localDay, number, title } from './ui.js?v=20261204';
+import { evaluateSnapshot, simulateScan, systems, vehicleHealth } from './health.js?v=20261204';
+import { downloadFile, mechanicReport, reportsView, systemDetail } from './reports.js?v=20261204';
+import { createChat } from './chat.js?v=20261204';
+import { createPassport } from './passport.js?v=20261204';
 
 const storage = {
   getItem: key => localStorage.getItem(key),
@@ -69,16 +69,17 @@ function home(vehicle, health) {
       '<p class="scan-progress" role="status">' + escape(scanNotice.text) + '</p>' : '';
   return '<div class="section-title"><div><p class="eyebrow">Your vehicle overview</p><h1>' + escape(title(vehicle)) +
     '</h1></div>' + (vehicle ? '<span class="connection"><i></i>' +
-      (vehicle.demoScenario === 'unknown' ? 'No demo readings' : 'Demo connected') + '</span>' : '') + '</div>' +
+      (vehicle.demoScenario === 'unknown' ? 'No readings yet' : 'Example readings') + '</span>' : '') + '</div>' +
     '<div class="home-grid"><section class="panel health-card"><div class="card-heading"><div class="tile">' +
-    icon('activity') + '</div><div><h2>Vehicle health</h2><p>Simulated assessment</p></div></div>' +
+    icon('activity') + '</div><div><h2>Vehicle health</h2><p>What the readings show</p></div></div>' +
     gauge(health.score, health.status, health.tone) +
     '<p class="health-note">' + escape(health.body) + '</p><p class="coverage">Coverage ' + health.coverage +
     '/5 · ' + (health.current ? 'Snapshot ' + dateText(health.current.timestamp) : 'Snapshot unavailable') + '</p>' +
     action("Understand my car's health", 'health', { icon: 'info', id: 'understand-health' }) + '</section>' +
     '<section class="panel check-card"><div class="card-heading"><div class="tile">' + icon('car') +
-    '</div><div><h2>Check My Car</h2><p>Simulated vehicle scan</p></div></div>' +
-    '<p>Review available readings for your selected vehicle.</p>' +
+    '</div><div><h2>Check My Car</h2><p>Review the readings you have</p></div></div>' +
+    '<p>' + (health.current ? 'See what stands out in the example readings for this car.' :
+      'There are no readings for this car yet. You can still keep track of services and receipts.') + '</p>' +
     (vehicle ? scanning ? action('Cancel scan', 'cancel-scan', { id: 'cancel-scan' }) :
       action('Check My Car', 'scan', { className: 'primary', icon: 'activity', id: 'scan-button' }) : '') + scanStatus +
     '<div class="odometer"><span>Odometer</span><strong>' + (vehicle ? number(vehicle.odometerKm) + ' <small>km</small>' : '—') +
@@ -107,13 +108,14 @@ function render() {
   document.title = labels[page] + ' · Car-ing';
   app.innerHTML = '<aside class="sidebar"><a class="brand" href="#home" aria-label="Car-ing home">' +
     '<img src="./references/car-ing-logo.png" alt=""><span>Car-ing<small>Vehicle wellness</small></span></a>' +
-    nav(page) + '<div class="sidebar-footer">' + icon('shield') + '<span>Demo workspace<small>Data stays on this device</small></span></div></aside>' +
+    nav(page) + '<div class="sidebar-footer">' + icon('shield') + '<span>Your car space<small>Your records stay on this device</small></span></div></aside>' +
     '<div class="workspace"><header class="topbar"><div class="top-inner"><div class="breadcrumb"><span>Workspace</span>' +
     icon('chevron') + '<strong>' + labels[page] + '</strong></div><a class="mobile-brand" href="#home" aria-label="Car-ing home">' +
     '<img src="./references/car-ing-logo.png" alt="">Car-ing</a>' + garage(state, vehicle) + '</div></header>' +
-    '<main id="main"><div class="demo-line">' + icon('info') + ' Demo mode · Simulated vehicle data</div>' +
+    '<main id="main">' +
     (warning ? '<p class="warning" role="alert">' + escape(warning) + '</p>' : '') +
-    (page === 'home' ? home(vehicle, health) : '<div class="section-title"><div><p class="eyebrow">' +
+    (page === 'home' ? home(vehicle, health) : page === 'history' ? passportViews.history() :
+      '<div class="section-title"><div><p class="eyebrow">' +
       escape(title(vehicle)) + '</p><h1>' + labels[page] + '</h1></div></div>' +
       (page === 'reports' ? reportsView(vehicle, health) : passportViews[page]())) +
     '</main></div>' + (page === 'home' && vehicle ? action('Ask Car-ing', 'chat', { className: 'fab', icon: 'chat', id: 'chat-open' }) : '');
@@ -252,8 +254,8 @@ async function checkVehicle(vehicle) {
       state.snapshots.push(snapshot);
       state.events.push({
         id: newId(), vehicleId: vehicle.id, type: 'scan', date: localDay(now), datePrecision: 'day',
-        mileageKm: vehicle.odometerKm, notes: 'Simulated result: ' + snapshot.status + ', coverage ' + snapshot.coverage +
-          '/5, score ' + (snapshot.score ?? 'Unknown') + '.', source: 'Simulated', attachments: [],
+        mileageKm: vehicle.odometerKm, notes: 'Reviewed the available readings. Check Reports for the details.',
+        source: 'Simulated', attachments: [],
       });
       return state;
     }, { durable: true });
@@ -312,9 +314,9 @@ document.addEventListener('click', event => {
       const first = health.alerts[0];
       modal('Understand my car’s health', '<p><strong>' + escape(health.status) + '.</strong> ' + escape(health.body) +
         '</p><p><strong>What changed</strong> · ' +
-        escape(first?.explanation || (health.previous ? 'Two demo samples are available in Reports.' : 'No prior snapshot is available.')) +
+        escape(first?.explanation || (health.previous ? 'You can compare two example readings in Reports.' : 'There’s no earlier reading to compare yet.')) +
         '</p><p><strong>Next step</strong> · ' + escape(first?.recommendedAction || 'Review the available readings and your maintenance records.') +
-        '</p><p><strong>Coverage ' + health.coverage + '/5</strong> · An illustrative score needs two covered systems. Simulated voltage, codes and high temperature affect it. Critical alerts take priority. These readings cannot assess vehicle safety.</p><p><a href="#reports">Open reports</a></p>', button);
+        '</p><p><strong>Readings for ' + health.coverage + ' of 5 systems.</strong> The sample score summarizes the readings available here. It can’t tell you whether a car is safe to drive.</p><p><a href="#reports">Open reports</a></p>', button);
       break;
     }
     case 'scan': void checkVehicle(vehicle); break;

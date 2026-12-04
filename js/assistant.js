@@ -140,37 +140,49 @@ function questionReply(intent, message, context, history, language) {
   const currentMetric = key => Number.isFinite(current?.metrics?.[key]) ? current.metrics[key] : null;
   const suggestionsForHealth = suggestions.health;
   const es = language === 'es';
+  const name = [vehicle.make, vehicle.model].filter(Boolean).join(' ');
 
   switch (intent) {
-    case 'health':
-      return replyShape(intent, es ? `El estado de ${vehicleName(vehicle) || 'este vehículo'} es ${health.status || 'desconocido'} con cobertura de ${health.coverage ?? 0}/5. ${health.body || 'No hay suficientes lecturas disponibles.'} Los datos son de demostración y no confirman que el vehículo sea seguro.` :
-        `${vehicleName(vehicle) || 'This vehicle'} is marked ${health.status || 'unknown'} with ${health.coverage ?? 0}/5 coverage. ${health.body || 'There are not enough readings available.'} These demo data cannot establish that the vehicle is safe.`, null, suggestionsForHealth);
+    case 'health': {
+      const status = String(health.status || 'Unknown').toLowerCase();
+      const summaries = {
+        'good condition': ['Las lecturas de ejemplo no muestran nada urgente.', 'The example readings don’t show anything urgent.'],
+        'needs attention': ['Hay algunas lecturas de ejemplo que vale la pena revisar.', 'A few example readings are worth a closer look.'],
+        'critical warning': ['Hay una alerta importante en las lecturas de ejemplo. Si te está pasando de verdad mientras conduces, detente en un lugar seguro y pide ayuda.',
+          'There’s a serious warning in the example readings. If it’s happening while you’re driving, pull over safely and get help.'],
+        unknown: ['Todavía no hay suficientes lecturas para saber cómo va.', 'There aren’t enough readings to tell how it’s doing yet.'],
+      };
+      const [spanish, english] = summaries[status] || summaries.unknown;
+      return replyShape(intent, es ? `Esto es lo que puedo decirte de ${name || 'tu coche'}. ${spanish} Hay datos de ${health.coverage ?? 0} de 5 sistemas. Estas lecturas no te dicen si es seguro conducir.` :
+        `Here’s what I can tell you about ${name || 'your car'}. ${english} There are readings for ${health.coverage ?? 0} of 5 systems. These readings can’t tell you if it’s safe to drive.`, null, suggestionsForHealth);
+    }
     case 'changes': {
-      if (!health.previous || !current) return replyShape(intent, es ? 'No hay una muestra anterior disponible para comparar. El demo no puede decir qué cambió esta semana.' :
-        'There is no earlier snapshot to compare. The demo cannot say what changed this week.', null, ['Explain my battery alert', 'View Reports']);
+      if (!health.previous || !current) return replyShape(intent, es ? 'Todavía no tengo una lectura anterior para comparar. En Reports puedes ver lo que hay guardado.' :
+        'I don’t have an earlier reading to compare yet. You can see what’s available in Reports.', null, ['Explain my battery alert', 'View Reports']);
       const metricNames = { voltage: ['battery voltage', 'voltaje de batería', 'V'], coolantTemp: ['coolant temperature', 'temperatura del refrigerante', '°C'], rpm: ['engine speed', 'velocidad del motor', 'rpm'], load: ['engine load', 'carga del motor', '%'], pressure: ['tire pressure', 'presión de llantas', 'psi'] };
       const deltas = Object.entries(current.metrics || {}).filter(([key, value]) => Number.isFinite(value) && Number.isFinite(health.previous?.metrics?.[key]) && value !== health.previous.metrics[key])
         .map(([key, value]) => {
           const [enName, esName, unit] = metricNames[key] || [key, key, ''];
           return es ? `${esName} de ${health.previous.metrics[key]} a ${value} ${unit}` : `${enName} from ${health.previous.metrics[key]} to ${value} ${unit}`;
         });
-      return replyShape(intent, deltas.length ? (es ? `Entre las muestras de demostración, cambió ${deltas.join('; ')}. Esto compara solo señales disponibles y no confirma una falla.` :
-        `Between the demo samples, these readings changed: ${deltas.join('; ')}. This compares available signals only and does not confirm a fault.`) :
-        (es ? 'No se observaron diferencias en las señales disponibles entre estas dos muestras. Esto no demuestra que nada haya cambiado fuera del demo.' :
-          'No differences were observed in available signals between these two samples. That does not prove nothing changed outside the demo.'), null, ['Explain my battery alert', 'View Reports']);
+      return replyShape(intent, deltas.length ? (es ? `Esto cambió entre las dos lecturas de ejemplo: ${deltas.join(', ')}. Por sí solo, el cambio no indica una falla.` :
+        `Here’s what changed between the two example readings: ${deltas.join(', ')}. A change alone doesn’t mean something is broken.`) :
+        (es ? 'Las lecturas que puedo comparar se ven iguales. Eso solo describe los dos ejemplos guardados.' :
+          'The readings I can compare look the same. That only tells us about these two examples.'), null, ['Explain my battery alert', 'View Reports']);
     }
     case 'battery': {
-      const battery = alert('battery');
       const voltage = currentMetric('voltage');
       const previous = Number.isFinite(health.previous?.metrics?.voltage) ? health.previous.metrics.voltage : null;
-      return replyShape(intent, battery ? (es ? `${battery.explanation} La lectura es simulada${previous === null ? '' : `; la muestra anterior fue ${previous.toFixed(1)} V`}. No confirma que la batería esté fallando. Si se repiten problemas de arranque, pide una revisión profesional.` :
-        `${battery.explanation} This is a simulated reading${previous === null ? '' : `; the earlier sample was ${previous.toFixed(1)} V`}. It does not confirm a battery failure. If starting problems recur, ask a professional to inspect it.`) :
-        (es ? (voltage === null ? 'No hay una lectura de voltaje compatible disponible en este demo; no puedo confirmar una falla de batería.' : `La muestra de voltaje disponible es ${voltage.toFixed(1)} V y es simulada. No confirma el estado real de la batería.`) :
-          (voltage === null ? 'No compatible voltage sample is available in this demo, so I cannot confirm a battery fault.' : `The available voltage sample is ${voltage.toFixed(1)} V and is simulated. It cannot confirm the real battery condition.`)), null, ['How is my car doing?', 'View Reports']);
+      const trend = voltage !== null && previous !== null && previous !== voltage ?
+        (es ? ` La lectura anterior era de ${previous.toFixed(1)} V.` : ` The earlier example was ${previous.toFixed(1)} V.`) : '';
+      return replyShape(intent, voltage === null ? (es ? 'No tengo una lectura de la batería para este coche. Si le cuesta arrancar varias veces, vale la pena pedir una revisión.' :
+        'I don’t have a battery reading for this car. If it often struggles to start, it’s worth asking a mechanic to check it.') :
+        (es ? `La lectura de ejemplo de la batería es de ${voltage.toFixed(1)} V.${trend} Eso, por sí solo, no significa que la batería esté fallando. Si a tu coche le cuesta arrancar seguido, pide que revisen la batería.` :
+          `The example battery reading is ${voltage.toFixed(1)} V.${trend} That alone doesn’t mean the battery is failing. If your car often struggles to start, ask a mechanic to check it.`), null, ['How is my car doing?', 'View Reports']);
     }
     case 'engine': {
       const codes = current?.dtcs;
-      const codeText = Array.isArray(codes) ? codes.length ? (es ? `El demo muestra el código ${codes.join(', ')}. Es una pista para inspección, no un diagnóstico.` : `The demo shows code ${codes.join(', ')}. It is a clue for inspection, not a diagnosis.`) :
+      const codeText = Array.isArray(codes) ? codes.length ? (es ? `En el ejemplo aparece el código ${codes.join(', ')}. Puede darle una pista al mecánico, aunque no dice por sí solo qué falla.` : `The example shows code ${codes.join(', ')}. It gives a mechanic a starting point, but it can’t tell you what’s wrong on its own.`) :
         (es ? 'No aparece un código en esta muestra. La ausencia de códigos no descarta un problema.' : 'No code appears in this sample. An empty code list does not rule out a problem.') :
         (es ? 'No hay códigos de diagnóstico disponibles en la muestra actual.' : 'No diagnostic codes are available in the current sample.');
       return replyShape(intent, es ? `${codeText} Si la luz sigue encendida o el vehículo presenta síntomas, comparte los detalles con un mecánico.` :
@@ -180,51 +192,51 @@ function questionReply(intent, message, context, history, language) {
       const temperature = currentMetric('coolantTemp');
       const coolantAlert = alert('cooling');
       const level = es ? 'El nivel de refrigerante es desconocido.' : 'Coolant level is unknown.';
-      if (coolantAlert?.severity === 'critical') return replyShape(intent, es ? `${coolantAlert.explanation} ${level} Si esto ocurre mientras conduces, detente en un lugar seguro y busca asistencia profesional.` :
-        `${coolantAlert.explanation} ${level} If this happens while driving, pull over safely and seek professional assistance.`, null, ['View Reports', 'Prepare a mechanic report']);
+      if (coolantAlert?.severity === 'critical') return replyShape(intent, es ? `La lectura de ejemplo muestra una temperatura alta. ${level} Si tu coche se está calentando mientras conduces, detente en un lugar seguro y pide ayuda.` :
+        `The example shows a high temperature. ${level} If your car is overheating while you’re driving, pull over somewhere safe and get help.`, null, ['View Reports', 'Prepare a mechanic report']);
       return replyShape(intent, temperature === null ? (es ? `No hay temperatura compatible disponible. ${level} Temperatura y nivel son datos distintos.` :
         `No compatible temperature reading is available. ${level} Temperature and level are different readings.`) :
-        (es ? `La muestra de temperatura es ${temperature} °C y es simulada; el demo no puede determinar si es normal para las condiciones actuales. ${level}` :
-          `The temperature sample is ${temperature} °C and simulated; this demo cannot determine whether it is normal for current conditions. ${level}`), null, ['View Reports', 'How is my car doing?']);
+        (es ? `El ejemplo marca ${temperature} °C. Para saber qué significa en tu coche, hace falta una lectura real y saber en qué condiciones se tomó. ${level}` :
+          `The example shows ${temperature} °C. To know what that means for your car, you’d need an actual reading and the conditions it was taken in. ${level}`), null, ['View Reports', 'How is my car doing?']);
     }
     case 'service_due': {
       const service = health.service || {};
       const remaining = service.remaining;
-      return replyShape(intent, remaining == null ? (es ? 'No hay kilometraje del último cambio de aceite para calcular el siguiente intervalo. El intervalo del demo es configurable y no sustituye el manual del vehículo.' :
-        'There is no last oil-change odometer reading to calculate the next interval. The demo interval is configurable and does not replace the vehicle manual.') :
-        (es ? (remaining > 0 ? `Quedan unos ${remaining} km según el intervalo configurable del demo. Confírmalo con el manual y tus registros.` : 'El intervalo configurable del demo se alcanzó. Confírmalo con el manual y tus registros.') :
-          (remaining > 0 ? `About ${remaining} km remain under the configurable demo interval. Check the owner’s manual and your records.` : 'The configurable demo interval has been reached. Check the owner’s manual and your records.')), null, ['I changed the oil', 'View History']);
+      return replyShape(intent, remaining == null ? (es ? 'Me falta el kilometraje de tu último cambio de aceite para calcular cuándo toca el siguiente. Puedes agregarlo en History.' :
+        'I don’t have the mileage from your last oil change, so I can’t estimate when the next one is due. You can add it in History.') :
+        (es ? (remaining > 0 ? `Quedan unos ${remaining} km según el recordatorio que tienes configurado. Confirma el intervalo con el manual de tu coche.` : 'Tu recordatorio indica que ya toca el cambio. Confírmalo con el manual y tus registros.') :
+          (remaining > 0 ? `About ${remaining} km remain based on your reminder settings. Check your owner’s manual for the right interval.` : 'Your reminder says it’s time for an oil change. Check your owner’s manual and service records.')), null, ['I changed the oil', 'View History']);
     }
     case 'brakes': {
       const records = localEvent(history, 'brakes');
-      const recordText = records.length ? (es ? `Hay ${records.length} registro(s) de inspección en el historial de este vehículo.` : `${records.length} brake inspection record(s) appear in this vehicle’s history.`) :
+      const recordText = records.length ? (es ? `Tienes ${records.length} en el historial de revisiones de frenos.` : `Your history shows ${records.length} brake ${records.length === 1 ? 'check' : 'checks'}.`) :
         (es ? 'No hay registros de inspección de frenos en el historial de este vehículo.' : 'There are no brake inspection records in this vehicle’s history.');
-      return replyShape(intent, es ? `${recordText} No conocemos el espesor de las pastillas ni la eficacia de frenado. Si notas ruido, vibración o cambios al frenar, pide una inspección profesional; ante pérdida de frenado, detente de forma segura y busca asistencia.` :
-        `${recordText} Pad thickness and braking effectiveness are unknown. If you notice noise, vibration, or a change in braking, ask for a professional inspection; if braking is lost, pull over safely and seek assistance.`, null, ['View History', 'View Reports']);
+      return replyShape(intent, es ? `${recordText} El historial no indica cuánto les queda a las pastillas. Si oyes ruido, sientes vibraciones o notas que frena distinto, pide una revisión. Si se pierde el frenado, detente de forma segura y busca ayuda.` :
+        `${recordText} The history doesn’t tell me how worn the pads are. If you hear a noise, feel shaking, or notice it brakes differently, have it checked. If you lose braking, pull over safely and get help.`, null, ['View History', 'View Reports']);
     }
     case 'tires': {
       const pressure = currentMetric('pressure');
-      return replyShape(intent, pressure === null ? (es ? 'La presión de las llantas es desconocida en los datos compatibles de este demo. No se puede inferir la banda de rodamiento ni el estado físico.' :
-        'Tire pressure is unknown in this demo’s compatible readings. Tread depth and physical condition cannot be inferred.') :
-        (es ? `La muestra compatible indica ${pressure} psi y es simulada. No informa la banda de rodamiento ni el estado físico de la llanta.` :
-          `The compatible sample shows ${pressure} psi and is simulated. It says nothing about tread depth or physical tire condition.`), null, ['View Reports']);
+      return replyShape(intent, pressure === null ? (es ? 'No tengo una lectura de presión para este coche. Puedes revisarla con un medidor y checar si las llantas tienen desgaste o daños.' :
+        'I don’t have a tire pressure reading for this car. You can check with a gauge and look for wear or damage.') :
+        (es ? `El ejemplo muestra ${pressure} psi. Para saber si tus llantas están bien, mide la presión real y revisa si tienen desgaste o daños.` :
+          `The example shows ${pressure} psi. Check the actual pressure with a gauge and look for wear or damage.`), null, ['View Reports']);
     }
     case 'mileage': {
       const trips = context.settings?.trips && Array.isArray(context.trips) ? context.trips : [];
       const distance = trips.reduce((sum, trip) => sum + (Number.isFinite(trip.distanceKm) ? trip.distanceKm : 0), 0);
-      const mileage = Number.isFinite(vehicle.odometerKm) ? (es ? `El odómetro registrado es ${new Intl.NumberFormat('es-MX').format(vehicle.odometerKm)} km. Es una lectura reportada o de demo, no la distancia recorrida en viajes.` :
-        `The recorded odometer is ${new Intl.NumberFormat('en-US').format(vehicle.odometerKm)} km. It is an entered or demo reading, not trip distance.`) :
+      const mileage = Number.isFinite(vehicle.odometerKm) ? (es ? `En el historial aparecen ${new Intl.NumberFormat('es-MX').format(vehicle.odometerKm)} km. Es el kilometraje total del coche, no la distancia de un viaje.` :
+        `The recorded odometer is ${new Intl.NumberFormat('en-US').format(vehicle.odometerKm)} km. That’s the car’s total mileage. Individual trips are tracked separately.`) :
         (es ? 'No hay una lectura de odómetro disponible para este vehículo.' : 'No odometer reading is available for this vehicle.');
       const summary = trips.length ? (es ? ` Los viajes de ejemplo suman ${distance} km.` :
-        ` Simulated trip distance totals ${distance} km.`) : '';
+        ` The example trips add up to ${distance} km.`) : '';
       return replyShape(intent, mileage + summary, null, ['View Reports']);
     }
     case 'trip': {
       const driving = context.settings?.context ? [vehicle.city, vehicle.drivingProfile].filter(Boolean).join(' · ') : '';
       const profile = driving ? (es ? ` Perfil compartido para la consulta: ${driving}.` :
         ` Shared driving profile: ${driving}.`) : '';
-      const checklist = es ? 'Antes de un viaje, revisa presión de llantas, luces, limpiaparabrisas, fluidos visibles, combustible y documentos; considera una inspección profesional si notas síntomas. El demo no puede autorizar que conduzcas ni verificar el estado real.' :
-        'Before a trip, check tire pressure, lights, wipers, visible fluid levels, fuel, and documents; consider a professional inspection if you notice symptoms. This demo cannot authorize driving or verify real vehicle condition.';
+      const checklist = es ? 'Antes de un viaje, revisa presión de llantas, luces, limpiaparabrisas, fluidos visibles, combustible y documentos; considera una inspección profesional si notas síntomas. Si tienes dudas de cómo está tu coche, una revisión en persona te puede ayudar.' :
+        'Before a trip, check tire pressure, lights, wipers, visible fluid levels, fuel, and documents; consider a professional inspection if you notice symptoms. If you’re unsure how your car is doing, an in-person check can help.';
       return replyShape(intent, checklist + profile, null, ['View Reports', 'Prepare a mechanic report']);
     }
     case 'history': {
@@ -234,31 +246,31 @@ function questionReply(intent, message, context, history, language) {
       const displayDate = oil?.date || oil?.dateLabel || (es ? 'fecha desconocida' : 'undated');
       const mileageText = oil?.mileageKm == null ? (es ? 'kilometraje desconocido' : 'unknown mileage') :
         `${new Intl.NumberFormat(es ? 'es-MX' : 'en-US').format(oil.mileageKm)} km`;
-      return replyShape(intent, oil ? (es ? `El último cambio de aceite del historial es ${displayDate}${oil.datePrecision === 'approximate' ? ' (aproximado)' : ''}, con ${mileageText}. Origen: ${oil.source || 'desconocido'}.` :
-        `The latest oil-change record is ${displayDate}${oil.datePrecision === 'approximate' ? ' (approximate)' : ''}, with ${mileageText}. Source: ${oil.source || 'unknown'}.`) :
+      return replyShape(intent, oil ? (es ? `El último cambio de aceite del historial es ${displayDate}${oil.datePrecision === 'approximate' ? ' (aproximado)' : ''}, con ${mileageText}. ${oil.source === 'Simulated' ? 'Es un registro de ejemplo.' : 'Es un dato registrado por el dueño.'}` :
+        `The latest oil-change record is ${displayDate}${oil.datePrecision === 'approximate' ? ' (approximate)' : ''}, with ${mileageText}. ${oil.source === 'Simulated' ? 'This is an example entry.' : 'The owner entered this record.'}`) :
         (es ? 'No hay un cambio de aceite registrado en el historial de este vehículo.' : 'There is no oil-change event in this vehicle’s history.'), null, ['View History', 'I changed the oil']);
     }
     case 'receipt':
-      return replyShape(intent, es ? 'Puedes añadir una foto JPEG, PNG o WebP, o un PDF, desde History. Los archivos se guardan en este dispositivo; el demo no lee su contenido ni los envía.' :
-        'You can add a JPEG, PNG, or WebP photo, or a PDF, from History. Files stay on this device; the demo does not read their contents or send them.', null, ['Open History']);
+      return replyShape(intent, es ? 'Puedes añadir una foto JPEG, PNG o WebP, o un PDF, desde History. Toca Upload receipt or document. Tu archivo se queda en este dispositivo.' :
+        'You can add a JPEG, PNG, or WebP photo, or a PDF, from History. Tap Upload receipt or document. Your file stays on this device.', null, ['Open History']);
     case 'mechanic':
       return replyShape(intent, es ? 'Abre Reports y elige “Mechanic report” para revisar, imprimir o descargar una vista previa local. No se envía a nadie.' :
         'Open Reports and choose “Mechanic report” to review, print, or download a local preview. It is not sent to anyone.', null, ['Open Reports']);
     case 'privacy':
-      return replyShape(intent, es ? 'Este demo no usa GPS ni una cuenta remota. La ciudad y el uso son opcionales y los datos se guardan localmente en este navegador.' :
-        'This demo does not use GPS or a remote account. City and driving profile are optional, and data stays in this browser.', null, ['Open Settings']);
+      return replyShape(intent, es ? 'No uso tu GPS ni necesitas una cuenta. Si quieres, puedes agregar tu ciudad o cómo usas el coche. Eso se guarda en este navegador.' :
+        'Car-ing doesn’t use GPS or require an account. You can share your city or how you use your car if you want. That stays in this browser.', null, ['Open Settings']);
     case 'obd':
       return replyShape(intent, es ? 'La compatibilidad depende del vehículo y de los sensores disponibles. Este perfil no ofrece una lectura de desgaste de pastillas; se necesita inspección. No se puede asumir compatibilidad OBD.' :
         'Compatibility depends on the vehicle and supported sensors. This profile has no brake-pad-wear reading; an inspection is needed. OBD support cannot be assumed.', null, ['View Reports']);
     default:
       if (words(normalize(message), /\b(?:football|futbol|soccer|weather|clima|politics|politica|celebrity|famoso)\b/)) {
-        if (words(normalize(message), /\b(?:weather|clima)\b/)) return replyShape(intent, es ? 'No tengo datos del clima ni acceso a Internet. Sí puedo revisar información simulada y el historial de tu vehículo.' :
-          'I do not have weather data or Internet access. I can help review simulated readings and your vehicle history.', null, suggestions.fallback);
-        return replyShape(intent, es ? 'Ese tema no está en el alcance de Car-ing. Puedo ayudarte con lecturas simuladas, mantenimiento, historial o un reporte local del vehículo.' :
-          'That topic is outside Car-ing’s scope. I can help with simulated readings, maintenance, vehicle history, or a local vehicle report.', null, suggestions.fallback);
+        if (words(normalize(message), /\b(?:weather|clima)\b/)) return replyShape(intent, es ? 'No tengo datos del clima ni acceso a Internet. Sí puedo ayudarte con una alerta, un servicio o el historial de tu coche.' :
+          'I do not have weather data or Internet access. I can help with a reading or your car’s service history.', null, suggestions.fallback);
+        return replyShape(intent, es ? 'Ese tema se sale de lo que conozco. Si tienes alguna duda de tu coche o quieres guardar un servicio, aquí te ayudo.' :
+          'I’m here for car questions. Want help with a warning, when service is due, or adding something to your history?', null, suggestions.fallback);
       }
-      return replyShape(intent, es ? 'Puedo resumir lecturas de demostración, explicar alertas, revisar historial y preparar un borrador de mantenimiento para confirmar. ¿Qué te gustaría revisar?' :
-        'I can summarize demo readings, explain alerts, review history, and prepare a maintenance draft for confirmation. What would you like to check?', null, suggestions.fallback);
+      return replyShape(intent, es ? 'Cuéntame qué notaste en tu coche. Puedo ayudarte a entender una alerta, buscar un servicio en el historial o agregar uno nuevo.' :
+        'Tell me what you noticed about your car. I can help explain a warning, find a service in your history, or add a new one.', null, suggestions.fallback);
   }
 }
 

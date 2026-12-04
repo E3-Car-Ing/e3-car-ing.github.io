@@ -1,5 +1,5 @@
 import { seed } from './data.js';
-import { evaluateSnapshot, readings } from './health.js';
+import { evaluateSnapshot, readings } from './health.js?v=20261204';
 import { allowedMimes, attachmentGeneration, fileLimits } from './file-config.js';
 
 export const storageKey = 'car-ing:v1';
@@ -87,7 +87,7 @@ export function createStore(storage) {
     persistedRaw = storage.getItem(storageKey);
     state = readState(persistedRaw);
   } catch {
-    warning = 'Local storage could not be read. Demo data was loaded.';
+    warning = 'We couldn’t read your saved data, so we opened the example cars.';
   }
 
   function refresh() {

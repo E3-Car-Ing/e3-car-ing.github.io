@@ -1,4 +1,4 @@
-import { action, dateText, empty, escape, icon, number } from './ui.js';
+import { action, dateText, empty, escape, icon, number } from './ui.js?v=20261204';
 
 const sampleTrips = {
   'demo-mazda': [
@@ -35,8 +35,8 @@ export function settingsView(state, vehicle, notice) {
     '<section class="panel settings-card"><div class="card-heading"><div class="tile">' + icon('shield') +
     '</div><div><h2>Privacy and context</h2><p>Optional data access</p></div></div>' +
     toggle(settings, 'context', 'Use city and driving profile in chat', 'Allows contextual replies for your selected vehicle.') +
-    toggle(settings, 'trips', 'Show simulated trip history', 'Uses fictional trips. Car-ing does not access GPS.') +
-    (settings.trips ? '<div class="trip-preview"><h3>Simulated trips</h3>' + (trips.length ? '<ul>' +
+    toggle(settings, 'trips', 'Show example trips', 'See what a trip history looks like with example trips. Car-ing doesn’t use GPS.') +
+    (settings.trips ? '<div class="trip-preview"><h3>Example trips</h3>' + (trips.length ? '<ul>' +
       trips.map(trip => '<li>' + dateText(trip.date) + ' · ' + number(trip.distanceKm) + ' km · ' +
         trip.drivingProfile + '</li>').join('') + '</ul>' : '<p>No sample trips for this vehicle.</p>') + '</div>' : '') +
     '</section>' +
@@ -47,7 +47,7 @@ export function settingsView(state, vehicle, notice) {
     '<div class="preference-field"><label for="assistant-language">Assistant language</label><select id="assistant-language" name="language" data-preference>' +
     '<option value="en"' + (settings.language === 'en' ? ' selected' : '') + '>English</option>' +
     '<option value="es"' + (settings.language === 'es' ? ' selected' : '') + '>Spanish</option></select></div>' +
-    '<form id="interval-form" class="preference-field"><label>Demo oil interval (km)<input name="interval" type="number" min="100" max="100000" required value="' +
+    '<form id="interval-form" class="preference-field"><label>Oil change reminder interval (km)<input name="interval" type="number" min="100" max="100000" required value="' +
     settings.interval + '"></label><button class="button secondary">Save interval</button></form>' +
     '</section>' +
     '<section class="panel settings-card"><div class="card-heading"><div class="tile">' + icon('download') +
@@ -56,5 +56,5 @@ export function settingsView(state, vehicle, notice) {
     '<dl class="data-summary"><div><dt>Vehicles</dt><dd>' + state.vehicles.length + '</dd></div><div><dt>History entries</dt><dd>' +
     state.events.length + '</dd></div><div><dt>Attachments</dt><dd>' + state.attachments.length + '</dd></div></dl>' +
     '<div class="dialog-actions">' + (vehicle ? action('Export history JSON', 'export-history', { icon: 'download' }) : '') +
-    action('Reset demo', 'reset-demo') + '</div></section></div>';
+    action('Restore example cars', 'reset-demo') + '</div></section></div>';
 }

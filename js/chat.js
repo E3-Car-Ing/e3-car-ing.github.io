@@ -1,10 +1,10 @@
-import { engine } from './assistant.js';
-import { vehicleHealth } from './health.js';
+import { engine } from './assistant.js?v=20261204';
+import { vehicleHealth } from './health.js?v=20261204';
 import { commitDraft, editableTypes, makeDraft, recordFields, sameRecord, validRecord } from './records.js';
-import { eventLabels } from './reports.js';
-import { newId } from './store.js';
-import { tripsFor } from './settings.js';
-import { action, eventDate, escape, icon, number, title } from './ui.js';
+import { eventLabels } from './reports.js?v=20261204';
+import { newId } from './store.js?v=20261204';
+import { tripsFor } from './settings.js?v=20261204';
+import { action, eventDate, escape, icon, number, title } from './ui.js?v=20261204';
 
 const prompts = {
   engine: 'What does the check engine light mean?',
@@ -23,7 +23,9 @@ const startersEs = [
   '¿Cuándo toca el próximo servicio?', 'Agregué anticongelante', '¿Qué reviso antes de viajar?',
 ];
 const contextualLinks = {
-  receipt: ['Open History', 'history'], mechanic: ['Open Reports', 'reports'], privacy: ['Open Settings', 'settings'],
+  receipt: ['Go to History', 'history'], history: ['Go to History', 'history'], service_due: ['Go to History', 'history'],
+  mechanic: ['Open Reports', 'reports'], battery: ['See Reports', 'reports'], cooling: ['See Reports', 'reports'],
+  privacy: ['Open Settings', 'settings'],
 };
 const reassurance = {
   saved: ['Saved to this vehicle’s History.', 'Guardé el registro en el historial de este vehículo.'],
@@ -42,8 +44,16 @@ function message(store, vehicleId, role, text) {
 }
 
 function logEntries(messages) {
-  return messages.map(item => '<div class="bubble ' + item.role + '"><span>' +
-    (item.role === 'user' ? 'You' : 'Car-ing') + '</span><p>' + escape(item.text) + '</p></div>').join('');
+  return messages.map(item => {
+    const text = item.role === 'assistant' ? item.text
+      .replace(/\b(?:el demo|este demo)\b/gi, 'Car-ing')
+      .replace(/\bde demostración\b/gi, 'de ejemplo')
+      .replace(/\bsimulad([ao]s?)\b/gi, 'de ejemplo')
+      .replace(/\bsimulated\b/gi, 'example')
+      .replace(/\bdemo\b/gi, 'example') : item.text;
+    return '<div class="bubble ' + item.role + '"><span>' +
+      (item.role === 'user' ? 'You' : 'Car-ing') + '</span><p>' + escape(text) + '</p></div>';
+  }).join('');
 }
 
 export function eventFields(draft) {
@@ -97,7 +107,7 @@ export function createChat(store, onChange) {
   let session;
 
   const shell = (vehicle, system) => '<div class="chat"><div class="chat-label"><span>' +
-    'Demo assistant · simulated responses</span><strong>' + escape(title(vehicle)) + '</strong>' +
+    'Your car guide</span><strong>' + escape(title(vehicle)) + '</strong>' +
     (prompts[system] ? '<p class="chat-topic">Suggested topic <button type="button" class="chip" data-prompt="' +
       escape(prompts[system]) + '">' + escape(prompts[system]) + '</button></p>' : '') +
     '</div><div class="chat-scroll"><div class="chat-log" role="log" aria-label="Conversation"></div>' +
@@ -121,8 +131,8 @@ export function createChat(store, onChange) {
       } else {
         log.innerHTML = messages.length ? logEntries(messages) :
           '<div class="bubble assistant"><span>Car-ing</span><p>' +
-          (state.settings.language === 'es' ? 'Puedo explicar las alertas de tu auto o ayudarte a registrar un servicio.' :
-            'Ask about a demo reading, a service reminder, or something you did to maintain your car.') + '</p></div>';
+          (state.settings.language === 'es' ? '¡Hola! Pregúntame por una alerta, revisa cuándo toca un servicio o cuéntame qué le hiciste a tu coche.' :
+            'Hey! Ask me about a reading, find out when service is due, or tell me what you did for your car.') + '</p></div>';
       }
       view.messageKey = messageKey;
     }
@@ -219,12 +229,12 @@ export function createChat(store, onChange) {
       const animations = state.settings.animations && !matchMedia('(prefers-reduced-motion: reduce)').matches;
       const useHistory = ['history', 'service_due', 'cooling', 'brakes', 'coolant_event'].includes(result.intent);
       const stage = () => {
-        view.status = useHistory ? 'Checking maintenance history…' : 'Reviewing your vehicle profile…';
+        view.status = useHistory ? 'Looking through your car’s history…' : 'Checking what’s saved about your car…';
         update(view);
       };
       if (vehicle) stage();
       await wait(420, signal);
-      view.status = 'Preparing your reply…';
+      view.status = 'Putting an answer together…';
       update(view);
       await wait(360, signal);
       if (animations && !result.action) {
