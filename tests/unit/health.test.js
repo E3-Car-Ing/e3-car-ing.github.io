@@ -7,9 +7,9 @@ import { mechanicReport } from '../../js/reports.js';
 test('Camry has its own preloaded readings and critical readings retain precedence', () => {
   const state = seed();
   const [mazda, nissan, camry] = state.vehicles;
-  assert.deepEqual(state.vehicles.map(vehicle => vehicleHealth(state, vehicle).tone), ['attention', 'good', 'good']);
+  assert.deepEqual(state.vehicles.map(vehicle => vehicleHealth(state, vehicle).tone), ['attention', 'good', 'critical']);
   assert.equal(vehicleHealth(state, { ...mazda, id: 'new' }).score, null);
-  assert.deepEqual(vehicleHealth(state, camry).alerts, []);
+  assert.equal(vehicleHealth(state, camry).alerts[0].label, 'High coolant temperature');
   assert.equal(vehicleHealth(state, camry).current.metrics.voltage, 12.7);
   assert.equal(vehicleHealth(state, nissan).coverage, 4);
   const partial = evaluateSnapshot({ vehicleId: 'new', timestamp: new Date(0).toISOString(), metrics: { coolantTemp: 116 }, dtcs: null });
@@ -57,6 +57,7 @@ test('mechanic report reflects readings, limits, sources and isolated events', (
   assert.match(result, /Diagnostic codes · None listed/);
   assert.match(result, /Odometer · 78,640 km \(Preloaded mileage\)/);
   assert.match(result, /General maintenance visit/);
+  assert.match(result, /High coolant temperature.*118 °C.*Preloaded reading/);
   assert.match(result, /Coolant level · Check soon/);
   assert.doesNotMatch(result, /P0217|Coolant top-up/);
   assert.doesNotMatch(result, /Mazda|Example oil and filter service/);

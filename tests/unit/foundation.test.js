@@ -52,7 +52,7 @@ test('Camry migration replaces old readings and keeps owner records', () => {
   storage.setItem('car-ing:v1', JSON.stringify(state));
   const saved = createStore(storage).getState();
   const updated = saved.vehicles.find(vehicle => vehicle.id === camry.id);
-  assert.equal(updated.demoScenario, 'camry');
+  assert.equal(updated.demoScenario, 'camry-critical');
   assert.equal(updated.odometerKm, 78640);
   assert.deepEqual(updated.tireCheck, camry.tireCheck);
   assert.equal(saved.snapshots.filter(item => item.vehicleId === camry.id).length, 2);
@@ -69,6 +69,15 @@ test('Camry migration replaces old readings and keeps owner records', () => {
   assert.equal(ownerVehicle.odometerReported, true);
   migrated.dispatch(value => value);
   assert.equal(createStore(storage).getState().snapshots.filter(item => item.vehicleId === camry.id).length, 2);
+
+  camry.demoScenario = 'camry';
+  state.snapshots.push(evaluateSnapshot({ id: 'previous-scan', vehicleId: camry.id, timestamp: '2026-12-03T16:00:00.000Z',
+    metrics: { coolantTemp: 90 }, dtcs: [] }));
+  storage.setItem('car-ing:v1', JSON.stringify(state));
+  const reloaded = createStore(storage).getState();
+  assert.equal(reloaded.vehicles.find(vehicle => vehicle.id === camry.id).odometerKm, 81000);
+  assert.deepEqual(reloaded.snapshots.filter(item => item.vehicleId === camry.id).map(item => item.status), ['good', 'critical']);
+  assert.ok(reloaded.events.some(item => item.id === 'owner-replacement'));
 });
 
 test('corrupt and unavailable storage keeps UI state and rejects durable mutation', () => {

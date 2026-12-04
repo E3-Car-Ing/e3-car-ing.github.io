@@ -109,16 +109,16 @@ try {
     } finally { await run.context.close(); }
   });
 
-  await scenario('Camry shows preloaded readings while new vehicles start blank', async () => {
+  await scenario('Camry shows a critical preloaded reading while new vehicles start blank', async () => {
     const run = await openIsolatedPage(browser, baseUrl);
     try {
       const { page } = run;
       page.setDefaultTimeout(8000);
       await page.goto(`${baseUrl}/Car-ing/#home`, { timeout: 8000 });
       await page.getByLabel('Vehicle', { exact: true }).selectOption('demo-camry');
-      await page.getByText('Good condition', { exact: true }).first().waitFor();
+      await page.getByText('Critical warning', { exact: true }).first().waitFor();
       await page.getByRole('button', { name: 'Check My Car', exact: true }).waitFor();
-      assert.equal(await page.getByText('High coolant temperature', { exact: true }).count(), 0);
+      await page.getByText('High coolant temperature', { exact: true }).waitFor();
 
       await page.getByRole('button', { name: 'Manage garage', exact: true }).click();
       await page.getByRole('dialog', { name: 'Manage garage' }).getByRole('button', { name: 'Add vehicle', exact: true }).click();
@@ -147,6 +147,7 @@ try {
       await page.getByText('No pressure saved', { exact: true }).first().waitFor();
       await page.getByText('750 rpm', { exact: true }).waitFor();
       await page.getByText('12.7 V', { exact: true }).waitFor();
+      await page.getByText('118 °C', { exact: true }).waitFor();
 
       await page.getByRole('button', { name: 'Mechanic report', exact: true }).click();
       const reportDialog = page.getByRole('dialog', { name: /Mechanic report/i });
@@ -154,7 +155,8 @@ try {
       const reportText = await reportDialog.innerText();
       assert.match(reportText, /2020 Toyota Camry/, 'Report does not identify the selected vehicle');
       assert.match(reportText, /Odometer · 78,640 km \(Preloaded mileage\)/);
-      assert.doesNotMatch(reportText, /High coolant temperature|P0217/);
+      assert.match(reportText, /High coolant temperature.*118 °C.*Preloaded reading/);
+      assert.doesNotMatch(reportText, /P0217/);
       const printed = await page.evaluate(() => {
         window.__carIngPrintCalls = 0;
         window.print = () => { window.__carIngPrintCalls++; };
@@ -175,7 +177,8 @@ try {
       assert.match(reportBody, /2020 Toyota Camry/, 'Report does not include selected vehicle');
       assert.match(reportBody, /Latest preloaded readings/);
       assert.match(reportBody, /General maintenance visit/);
-      assert.doesNotMatch(reportBody, /High coolant temperature|P0217/);
+      assert.match(reportBody, /High coolant temperature.*118 °C.*Preloaded reading/);
+      assert.doesNotMatch(reportBody, /P0217/);
       await expectNoRuntimeIssues('Mechanic report', run);
     } finally { await run.context.close(); }
   });

@@ -17,3 +17,5 @@ El seguimiento de reemplazos en Reports y en el asistente muestra el tiempo y la
 
 El Camry incorpora lecturas precargadas de motor, batería y temperatura, kilometraje y un registro de mantenimiento. La actualización conserva el kilometraje, los servicios y las mediciones guardadas por el propietario.
 
+El perfil precargado del Camry muestra un nivel crítico por temperatura alta del refrigerante. El aviso se refleja en Home, Reports y el reporte descargable.
+
