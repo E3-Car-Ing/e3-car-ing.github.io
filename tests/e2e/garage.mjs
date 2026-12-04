@@ -99,7 +99,7 @@ try {
       await dialog.getByRole('button', { name: 'Save vehicle', exact: true }).click();
 
       await page.getByRole('heading', { level: 1, name: '2024 Luna Roadster' }).waitFor();
-      await page.getByText('Unknown', { exact: true }).first().waitFor();
+      await page.getByText('Check soon', { exact: true }).first().waitFor();
       const vehicleSelect = page.getByLabel('Vehicle', { exact: true });
       await vehicleSelect.selectOption({ label: '2021 Mazda 3' });
       await page.getByRole('heading', { level: 1, name: '2021 Mazda 3' }).waitFor();

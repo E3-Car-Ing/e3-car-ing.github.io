@@ -1,4 +1,4 @@
-import { isoDay, newId, nullableKm } from './store.js?v=20261205';
+import { isoDay, newId, nullableKm } from './store.js?v=20261204b';
 
 export const editableTypes = ['oil', 'coolant', 'brakes', 'brake-replacement', 'tire', 'tire-replacement', 'symptom', 'service'];
 export const precisions = ['day', 'approximate', 'unknown'];

@@ -1,6 +1,6 @@
 # Car-ing
 
-Car-ing reúne el historial, los recibos y las preguntas sobre tu coche en un mismo lugar. Los coches y lecturas de ejemplo te ayudan a explorar la app. Lo que agregues, desde servicios hasta conversaciones y archivos, se guarda en tu navegador. Proyecto de E3 for AI Industry, FIME-UANL.
+Car-ing reúne el historial, los recibos y las preguntas sobre tu coche en un mismo lugar. El garaje inicial trae perfiles con registros precargados. Lo que agregues, desde servicios hasta conversaciones y archivos, se guarda en tu navegador. Proyecto de E3 for AI Industry, FIME-UANL.
 
 La versión 1.0.0 está verificada con SPEC-000 a SPEC-005 aprobadas.
 
@@ -15,6 +15,8 @@ node server.mjs
 Abre `http://127.0.0.1:8000/`. El servidor también sirve la ruta de prueba `http://127.0.0.1:8000/Car-ing/#reports`. Puedes usar `python -m http.server 8000` para servir la raíz. Ejecuta el sitio por HTTP local o HTTPS para habilitar los recursos del navegador necesarios para los adjuntos.
 
 Home incluye el garaje, el indicador de cobertura y Ask Car-ing. Reports permite consultar sistemas y descargar o imprimir un reporte. History conserva los registros por auto y los adjuntos. Settings administra el contexto opcional, las preferencias y el reset.
+
+Para seguir un cambio de llantas o pastillas, abre los detalles del sistema en **Reports**, usa **Log replacement** y registra la fecha y el kilometraje del servicio. Después, en **Set reminder or odometer**, guarda el kilometraje actual y el intervalo de revisión que te indique el manual o el taller.
 
 ## Pruebas
 

@@ -13,3 +13,5 @@ La actualización del pasaporte convierte el historial en una línea de tiempo, 
 
 La actualización de mantenimiento retira las lecturas precargadas del Camry, permite guardar presión por llanta y añade orientación conversacional sobre el desgaste y las revisiones. El registro manual incluye fecha, presiones y referencias opcionales de la etiqueta del vehículo. Pasaron 33 pruebas unitarias, 15 comprobaciones de arranque y 27 escenarios de navegador en Edge.
 
+El seguimiento de reemplazos en Reports y en el asistente muestra el tiempo y la distancia desde el último cambio confirmado. La distancia se calcula con las dos lecturas de odómetro que registró el propietario. Los recordatorios de revisión se guardan por vehículo y por tipo de mantenimiento. Las etiquetas de datos faltantes muestran «Check soon».
+

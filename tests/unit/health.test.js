@@ -53,9 +53,9 @@ test('mechanic report reflects readings, limits, sources and isolated events', (
   const camry = state.vehicles[2];
   const result = mechanicReport(state, camry, vehicleHealth(state, camry));
   assert.match(result, /Toyota Camry/);
-  assert.match(result, /Diagnostic codes · Unknown/);
+  assert.match(result, /Diagnostic codes · Check soon/);
   assert.match(result, /Odometer · Not recorded/);
-  assert.match(result, /Coolant level · Unknown/);
+  assert.match(result, /Coolant level · Check soon/);
   assert.doesNotMatch(result, /P0217|Coolant top-up/);
   assert.doesNotMatch(result, /Mazda|Example oil and filter service/);
 });

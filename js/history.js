@@ -1,6 +1,6 @@
-import { eventLabels } from './reports.js?v=20261205';
+import { eventLabels } from './reports.js?v=20261204b';
 import { fileLimits } from './file-config.js';
-import { action, dateText, eventDate, empty, escape, icon, number, sourceLabel, recordNote } from './ui.js?v=20261204';
+import { action, dateText, eventDate, empty, escape, icon, number, sourceLabel, recordNote } from './ui.js?v=20261204b';
 
 export function vehicleEvents(state, vehicle) {
   return state.events.filter(item => item.vehicleId === vehicle?.id).toReversed()

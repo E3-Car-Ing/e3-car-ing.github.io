@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { engine, reply } from '../../js/assistant.js';
+import { latestReplacement, replacementUsage } from '../../js/care.js';
 
 const cases = JSON.parse(readFileSync(new URL('../../material/assistant-cases.json', import.meta.url), 'utf8'));
 
@@ -25,12 +26,12 @@ const ask = (message, context = baseContext(), history = []) => reply({ vehicleI
 test('Brake life and tire checks answer relative dates without inventing readings', () => {
   const brakes = ask('Si cambié los frenos hace 3 meses, ¿cuánto les queda?');
   assert.equal(brakes.intent, 'brakes');
-  assert.match(brakes.text, /🔧.*3 meses.*grosor/i);
+  assert.match(brakes.text, /🔧.*3 meses.*duración cambia según el uso.*medición del grosor/i);
   assert.equal(brakes.action, null);
   const prompt = 'Si cambien hace 1 año mis llantas cuando deberia revisarlas';
   const tires = ask(prompt);
   assert.equal(tires.intent, 'tires');
-  assert.match(tires.text, /🛞.*1 año.*cada mes.*frío/i);
+  assert.match(tires.text, /🛞.*1 año.*cada mes.*frías/i);
   assert.doesNotMatch(tires.text, /\d+ psi/i);
   const context = baseContext();
   context.vehicle.tireCheck = { date: '2026-12-01', psi: { frontLeft: 32.5 } };
@@ -39,6 +40,69 @@ test('Brake life and tire checks answer relative dates without inventing reading
   assert.equal(entry.action?.type, 'draft');
   assert.equal(entry.action.draft.type, 'brake-replacement');
   assert.equal(entry.action.draft.date, '2026-09-03');
+  const passive = ask('Se cambiaron las llantas hace 6 meses.', baseContext({ now: '2026-12-03T12:00:00.000Z' }));
+  assert.equal(passive.action?.draft.type, 'tire-replacement');
+  assert.equal(passive.action?.draft.datePrecision, 'approximate');
+  assert.equal(passive.action?.draft.date, '2026-06-03');
+});
+
+test('replacement usage calculates only valid time and trusted distance, with optional plan references', () => {
+  const vehicle = { id: 'demo-mazda', odometerKm: 80000, odometerReported: true };
+  const replacement = { vehicleId: 'demo-mazda', date: '2026-06-03', datePrecision: 'day', mileageKm: 62000 };
+  assert.deepEqual(replacementUsage(vehicle, replacement, new Date('2026-12-03T12:00:00')), { months: 6, distanceKm: 18000 });
+  assert.deepEqual(replacementUsage({ ...vehicle, odometerReported: false }, replacement, new Date('2026-12-03T12:00:00')),
+    { months: 6, distanceKm: null });
+  assert.deepEqual(replacementUsage({ ...vehicle, odometerKm: 61000 }, replacement, new Date('2026-12-03T12:00:00')),
+    { months: 6, distanceKm: null });
+  assert.deepEqual(replacementUsage(vehicle, { ...replacement, date: '2026-02-30' }, new Date('2026-12-03T12:00:00')),
+    { months: null, distanceKm: null });
+  assert.deepEqual(replacementUsage(vehicle, { ...replacement, date: '2027-01-01' }, new Date('2026-12-03T12:00:00')),
+    { months: null, distanceKm: null });
+  assert.deepEqual(replacementUsage(vehicle, { ...replacement, vehicleId: 'demo-march' }, new Date('2026-12-03T12:00:00')),
+    { months: null, distanceKm: null });
+  const sameDayOlder = { ...replacement, id: 'older', type: 'tire-replacement', source: 'Reported', date: '2026-09-03', mileageKm: 60000 };
+  const sameDayNewer = { ...replacement, id: 'newer', type: 'tire-replacement', source: 'Reported', date: '2026-09-03', mileageKm: 65000 };
+  const laterOdometerUndated = { ...replacement, id: 'undated', type: 'tire-replacement', source: 'Reported', date: null, mileageKm: 70000 };
+  assert.equal(latestReplacement([sameDayOlder, sameDayNewer], 'demo-mazda', 'tire-replacement')?.id, 'newer');
+  assert.equal(latestReplacement([sameDayNewer, laterOdometerUndated], 'demo-mazda', 'tire-replacement')?.id, 'undated');
+
+  const event = { ...replacement, id: 'tire-set-1', type: 'tire-replacement', source: 'Reported' };
+  const context = baseContext({
+    now: '2026-12-03T12:00:00',
+    vehicle: { ...baseContext().vehicle, ...vehicle, carePlans: { 'tire-replacement': { distanceKm: 12000, months: 24 } } },
+  });
+  const result = ask('How many km have I driven on this tire set?', context, [event]);
+  assert.equal(result.intent, 'tires');
+  assert.match(result.text, /6 months ago/i);
+  assert.match(result.text, /18,000 km have been driven/i);
+  assert.match(result.text, /12,000 km or 2 years/i);
+  assert.match(result.text, /review reminder.*whichever comes first/i);
+  assert.match(result.text, /review is due based on your records/i);
+  assert.match(result.text, /NHTSA recommends/i);
+  assert.equal(result.action, null);
+
+  const mentionedWithOtherRecord = ask('Me cambiaron las llantas hace 6 meses. ¿Cuántos km llevo?', context,
+    [{ ...event, date: '2025-06-03', mileageKm: 60000 }]);
+  assert.match(mentionedWithOtherRecord.text, /Mencionas un cambio hace 6 meses/i);
+  assert.match(mentionedWithOtherRecord.text, /otro cambio con una fecha distinta/i);
+  assert.doesNotMatch(mentionedWithOtherRecord.text, /recorrió 20,000 km/i);
+  assert.match(ask('Me cambiaron las llantas hace 6 meses. ¿Cuántos km llevo?', context, [event]).text, /recorrió 18,000 km/i);
+
+  const spanishContext = baseContext({ settings: { language: 'es' }, now: '2026-12-03T12:00:00',
+    vehicle: { ...baseContext().vehicle, ...vehicle } });
+  const spanish = ask('¿Cuántos km he recorrido con estas llantas?', spanishContext, [event]);
+  assert.equal(spanish.language, 'es');
+  assert.match(spanish.text, /6 meses/i);
+  assert.match(spanish.text, /18,000 km/i);
+  assert.match(spanish.text, /NHTSA recomienda/i);
+
+  const brakes = ask('How long will these brake pads last?', baseContext(), [{
+    vehicleId: 'demo-mazda', type: 'brake-replacement', date: '2026-06-03', datePrecision: 'day', mileageKm: null, source: 'Reported',
+  }]);
+  assert.equal(brakes.intent, 'brakes');
+  assert.match(brakes.text, /Toyota’s general brake-pad guidance/i);
+  assert.match(brakes.text, /can’t show remaining pad material or predict its life/i);
+  assert.doesNotMatch(brakes.text, /\b\d+\s*(?:km|months?)\s*(?:left|remaining)/i);
 });
 
 const alternatePrompts = [
@@ -122,8 +186,8 @@ test('health and measurement replies use only supplied context and avoid safety 
   assert.match(ask('Why is my battery flagged?').text, /12\.1 V/);
   assert.doesNotMatch(ask('Why is my battery flagged?').text, /battery has failed/i);
   assert.match(ask('Is my coolant temperature normal?').text, /92 °C/);
-  assert.match(ask('Is my coolant temperature normal?').text, /coolant level is unknown/i);
-  assert.match(ask('Why are my brakes listed as unknown?').text, /thickness check/i);
+  assert.match(ask('Is my coolant temperature normal?').text, /No coolant level is recorded/i);
+  assert.match(ask('Why are my brakes listed as unknown?').text, /measure pad thickness/i);
   assert.match(ask('What about my tires?', baseContext({ health: { current: { metrics: {} } } })).text, /haven’t saved a pressure reading/i);
   assert.match(ask('What should I check before a road trip?').text, /in-person check/i);
 });

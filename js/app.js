@@ -1,11 +1,11 @@
 import { routes, route } from './router.js';
-import { createStore, newId, storageKey, validTireCheck, validVehicle } from './store.js?v=20261205';
-import { tirePositions } from './care.js?v=20261205';
-import { action, dateText, empty, escape, gauge, icon, localDay, number, title } from './ui.js?v=20261204';
-import { evaluateSnapshot, simulateScan, systems, vehicleHealth } from './health.js?v=20261205';
-import { downloadFile, mechanicReport, reportsView, systemDetail } from './reports.js?v=20261205';
-import { createChat } from './chat.js?v=20261205';
-import { createPassport } from './passport.js?v=20261205';
+import { carePlanTypes, createStore, newId, nullableKm, storageKey, validCarePlan, validTireCheck, validVehicle } from './store.js?v=20261204b';
+import { tirePositions } from './care.js?v=20261204b';
+import { action, dateText, empty, escape, gauge, icon, localDay, number, title } from './ui.js?v=20261204b';
+import { evaluateSnapshot, simulateScan, systems, vehicleHealth } from './health.js?v=20261204b';
+import { downloadFile, mechanicReport, reportsView, systemDetail } from './reports.js?v=20261204b';
+import { createChat } from './chat.js?v=20261204b';
+import { createPassport } from './passport.js?v=20261204b';
 
 const storage = {
   getItem: key => localStorage.getItem(key),
@@ -71,7 +71,7 @@ function home(vehicle, health) {
       '<p class="scan-progress" role="status">' + escape(scanNotice.text) + '</p>' : '';
   return '<div class="section-title"><div><p class="eyebrow">Your vehicle overview</p><h1>' + escape(title(vehicle)) +
     '</h1></div>' + (vehicle ? '<span class="connection"><i></i>' +
-      (vehicle.demoScenario === 'unknown' ? 'No readings yet' : 'Example readings') + '</span>' : '') + '</div>' +
+      (vehicle.demoScenario === 'unknown' ? 'No readings yet' : 'Preloaded records') + '</span>' : '') + '</div>' +
     '<div class="home-grid"><section class="panel health-card"><div class="card-heading"><div class="tile">' +
     icon('activity') + '</div><div><h2>Vehicle health</h2><p>What the readings show</p></div></div>' +
     gauge(health.score, health.status, health.tone) +
@@ -80,7 +80,7 @@ function home(vehicle, health) {
     action("Understand my car's health", 'health', { icon: 'info', id: 'understand-health' }) + '</section>' +
     '<section class="panel check-card"><div class="card-heading"><div class="tile">' + icon('car') +
     '</div><div><h2>Check My Car</h2><p>Review the readings you have</p></div></div>' +
-    '<p>' + (health.current ? 'See what stands out in the example readings for this car.' :
+    '<p>' + (health.current ? 'Review the records available for this car.' :
       'There are no readings for this car yet. You can still keep track of services and receipts.') + '</p>' +
     (vehicle && health.coverage ? scanning ? action('Cancel scan', 'cancel-scan', { id: 'cancel-scan' }) :
       action('Check My Car', 'scan', { className: 'primary', icon: 'activity', id: 'scan-button' }) : '') + scanStatus +
@@ -119,7 +119,7 @@ function render() {
     (page === 'home' ? home(vehicle, health) : page === 'history' ? passportViews.history() :
       '<div class="section-title"><div><p class="eyebrow">' +
       escape(title(vehicle)) + '</p><h1>' + labels[page] + '</h1></div></div>' +
-      (page === 'reports' ? reportsView(vehicle, health) : passportViews[page]())) +
+      (page === 'reports' ? reportsView(vehicle, health, state.events) : passportViews[page]())) +
     '</main></div>' + (page === 'home' && vehicle ? action('Ask Car-ing', 'chat', { className: 'fab', icon: 'chat', id: 'chat-open' }) : '');
   if (sameView) app.querySelector('.workspace').scrollTop = scroll;
   else window.scrollTo(0, 0);
@@ -184,6 +184,41 @@ function vehicleForm(vehicle) {
 
 document.addEventListener('submit', event => {
   if (passport.submit(event)) return;
+  if (event.target.id === 'care-plan-form') {
+    event.preventDefault();
+    const form = event.target;
+    const values = new FormData(form);
+    const readNumber = name => values.get(name) === '' ? null : Number(values.get(name));
+    const mileage = readNumber('odometerKm');
+    const type = form.dataset.type;
+    const plan = { distanceKm: readNumber('distanceKm'), months: readNumber('months') };
+    const error = form.querySelector('.form-error');
+    if (!carePlanTypes.includes(type) || !nullableKm(mileage) || !validCarePlan(plan)) {
+      error.textContent = 'Enter whole numbers in the ranges shown.';
+      return;
+    }
+    const saved = store.dispatch(state => {
+      if (state.activeId !== form.dataset.vehicleId) return;
+      const active = state.vehicles.find(vehicle => vehicle.id === state.activeId);
+      if (!active) return;
+      if (mileage !== null) {
+        active.odometerKm = mileage;
+        active.odometerReported = true;
+      }
+      active.carePlans ||= {};
+      if (plan.distanceKm !== null || plan.months !== null) active.carePlans[type] = plan;
+      else delete active.carePlans[type];
+      return state;
+    }, { durable: true });
+    if (!saved) {
+      error.textContent = 'We couldn’t save your maintenance settings. Check the selected car and try again.';
+      return;
+    }
+    render();
+    const system = type === 'brake-replacement' ? 'brakes' : 'tires';
+    document.querySelector('[data-action="system-detail"][data-system="' + system + '"]')?.click();
+    return;
+  }
   if (event.target.id === 'tire-pressure-form') {
     event.preventDefault();
     const form = event.target;
@@ -216,9 +251,11 @@ document.addEventListener('submit', event => {
   event.preventDefault();
   const data = Object.fromEntries(new FormData(event.target));
   const previous = store.getState().vehicles.find(vehicle => vehicle.id === event.target.dataset.id);
+  const odometerKm = data.odometerKm === '' ? null : Number(data.odometerKm);
   const vehicle = {
     ...previous, id: previous?.id || newId(), demoScenario: previous?.demoScenario || 'unknown',
-    make: data.make.trim(), model: data.model.trim(), year: Number(data.year), odometerKm: data.odometerKm === '' ? null : Number(data.odometerKm),
+    make: data.make.trim(), model: data.model.trim(), year: Number(data.year), odometerKm,
+    odometerReported: odometerKm !== null && (previous?.odometerReported === true || odometerKm !== previous?.odometerKm),
     city: data.city.trim(), drivingProfile: data.drivingProfile,
   };
   if (!validVehicle(vehicle)) {
@@ -272,6 +309,23 @@ function tirePressureForm(vehicle, button) {
     field('Front door-label target (psi)', 'front', old?.target.front) +
     field('Rear door-label target (psi)', 'rear', old?.target.rear) + '</div>' +
     '<p class="form-error" role="alert"></p><div class="dialog-actions"><button class="button primary">Save pressure check</button>' +
+    action('Cancel', 'close') + '</div></form>', button);
+}
+
+function carePlanForm(vehicle, type, button) {
+  const plan = vehicle.carePlans?.[type];
+  const reading = vehicle.odometerReported || vehicle.demoScenario === 'unknown' ? vehicle.odometerKm : null;
+  const field = (label, key, value, min, max) => '<label>' + label +
+    '<input type="number" inputmode="numeric" name="' + key + '" min="' + min + '" max="' + max +
+    '" value="' + escape(value) + '"></label>';
+  modal(type === 'brake-replacement' ? 'Track brake maintenance' : 'Track tire maintenance',
+    '<p>Enter the odometer on your dashboard to calculate how far you’ve driven since the replacement.</p>' +
+    '<form id="care-plan-form" data-type="' + type + '" data-vehicle-id="' + escape(vehicle.id) + '">' +
+    '<div class="form-grid">' + field('Current odometer (km)', 'odometerKm', reading, 0, 2000000) + '</div>' +
+    '<p>Set an optional reminder using the interval from your manual or mechanic. Enter distance, time, or both.</p>' +
+    '<div class="form-grid">' + field('Review after (km)', 'distanceKm', plan?.distanceKm, 1, 2000000) +
+    field('Review after (months)', 'months', plan?.months, 1, 1200) + '</div>' +
+    '<p class="form-error" role="alert"></p><div class="dialog-actions"><button class="button primary">Save maintenance settings</button>' +
     action('Cancel', 'close') + '</div></form>', button);
 }
 
@@ -361,15 +415,18 @@ document.addEventListener('click', event => {
       const first = health.alerts[0];
       modal('Understand my car’s health', '<p><strong>' + escape(health.status) + '.</strong> ' + escape(health.body) +
         '</p><p><strong>What changed</strong> · ' +
-        escape(first?.explanation || (health.previous ? 'You can compare two example readings in Reports.' : 'There’s no earlier reading to compare yet.')) +
+        escape(first?.explanation || (health.previous ? 'You can compare two stored readings in Reports.' : 'There’s no earlier reading to compare yet.')) +
         '</p><p><strong>Next step</strong> · ' + escape(first?.recommendedAction || 'Review the available readings and your maintenance records.') +
-        '</p><p><strong>Readings for ' + health.coverage + ' of 5 systems.</strong> The sample score summarizes the readings available here. It can’t tell you whether a car is safe to drive.</p><p><a href="#reports">Open reports</a></p>', button);
+        '</p><p><strong>Readings for ' + health.coverage + ' of 5 systems.</strong> The score summarizes the stored readings. It can’t tell you whether a car is safe to drive.</p><p><a href="#reports">Open reports</a></p>', button);
       break;
     }
     case 'scan': void checkVehicle(vehicle); break;
     case 'cancel-scan': endScan(true); break;
     case 'tire-pressure':
       if (vehicle) tirePressureForm(vehicle, button);
+      break;
+    case 'care-plan':
+      if (vehicle && carePlanTypes.includes(button.dataset.type)) carePlanForm(vehicle, button.dataset.type, button);
       break;
     case 'system-detail': {
       const system = systems.find(item => item.id === button.dataset.system);

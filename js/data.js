@@ -1,4 +1,4 @@
-import { evaluateSnapshot } from './health.js?v=20261205';
+import { evaluateSnapshot } from './health.js?v=20261204b';
 
 const sampleReadings = {
   attention: [
@@ -24,9 +24,9 @@ export function seed() {
     evaluateSnapshot({ ...sample, id: vehicle.id + '-snapshot-' + index, vehicleId: vehicle.id, timestamp: dates[index] })));
   const events = [
     { id: 'seed-oil-mazda', vehicleId: 'demo-mazda', type: 'oil', date: '2026-08-15', datePrecision: 'approximate',
-      mileageKm: 57000, notes: 'Example oil and filter service.', source: 'Simulated', attachments: [] },
+      mileageKm: 57000, notes: 'Oil and filter service.', source: 'Simulated', attachments: [] },
     { id: 'seed-brakes-mazda', vehicleId: 'demo-mazda', type: 'brakes', date: '2026-07-20', datePrecision: 'day',
-      mileageKm: 54200, notes: 'Example visual inspection. Pad thickness was not recorded.', source: 'Simulated', attachments: [] },
+      mileageKm: 54200, notes: 'Visual inspection. Pad thickness was not recorded.', source: 'Simulated', attachments: [] },
   ];
   return {
     version: 1, vehicles, activeId: vehicles[0].id, snapshots, events, messages: [],

@@ -9,7 +9,7 @@ export const systems = [
 export const readings = {
   rpm: ['Engine speed', 'rpm'], load: ['Engine load', '%'],
   coolantTemp: ['Coolant temperature', '°C'], voltage: ['Battery voltage', 'V'],
-  pressure: ['Sample tire pressure', 'psi'],
+  pressure: ['Tire pressure', 'psi'],
 };
 const safetyAction = 'If this happens while driving, pull over safely and seek professional assistance.';
 
@@ -52,23 +52,23 @@ export function alertsFor(state, vehicle, current, previous) {
   });
   const alerts = [];
   if (current?.status === 'critical') alerts.push(make('overheat', 'cooling', 'critical', 'High coolant temperature',
-    'The example shows the engine running hot.', current.metrics.coolantTemp + ' °C · Example reading', safetyAction));
+    'The stored reading indicates high engine temperature.', current.metrics.coolantTemp + ' °C · Preloaded reading', safetyAction));
   if (current?.dtcs?.length) alerts.push(make('diagnostic-code', 'engine', 'attention', 'Check engine code',
-    'The example shows code ' + current.dtcs.join(', ') + '. A mechanic can use this as a starting point.',
-    'Example code', 'Share the code and any symptoms with a mechanic.'));
+    'The stored record contains code ' + current.dtcs.join(', ') + '. A mechanic can use this as a starting point.',
+    'Preloaded code', 'Share the code and any symptoms with a mechanic.'));
   if (Number.isFinite(current?.metrics.voltage) && current.metrics.voltage < 12.4) {
     const prior = previous?.metrics.voltage;
     const trend = Number.isFinite(prior) ? 'Earlier comparison ' + prior.toFixed(1) + ' V. ' : '';
     alerts.push(make('battery-trend', 'battery', 'attention', 'Battery voltage trend',
-      trend + 'The current sample is ' + current.metrics.voltage.toFixed(1) + ' V.',
-      'Example reading', 'If starting problems recur, ask for a battery and charging-system check.'));
+      trend + 'The most recent stored reading is ' + current.metrics.voltage.toFixed(1) + ' V.',
+      'Preloaded reading', 'If starting problems recur, ask for a battery and charging-system check.'));
   }
   const service = maintenance(state, vehicle);
   if (state.settings.reminders && service.remaining !== null && service.remaining <= Math.min(3000, service.interval * .375)) {
     const detail = service.remaining > 0 ? new Intl.NumberFormat('en-US').format(service.remaining) +
       ' km until your next oil change based on your reminder settings.' : 'Your oil change reminder is due based on the interval you set.';
     alerts.push(make('oil-reminder', 'service', 'recommended', 'Oil service reminder', detail,
-      'Estimated · configured example interval', 'Compare this reminder with your owner’s manual and service records.'));
+      'Estimated · reminder interval', 'Compare this reminder with your owner’s manual and service records.'));
   }
   return alerts;
 }
@@ -80,10 +80,10 @@ export function vehicleHealth(state, vehicle) {
   const tone = current?.status || 'unknown';
   const alerts = alertsFor(state, vehicle, current, previous);
   const labels = {
-    good: ['Good condition', 'The example readings don’t show anything urgent.'],
+    good: ['Good condition', 'The stored readings have no urgent flags.'],
     attention: ['Needs attention', 'Here’s what to keep an eye on, along with your service reminders.'],
     critical: ['Critical warning', safetyAction],
-    unknown: ['Unknown', 'There aren’t enough readings to tell how this car is doing yet.'],
+    unknown: ['Check soon', 'There aren’t enough readings to tell how this car is doing yet.'],
   };
   const [status, body] = labels[tone];
   return { current, previous, alerts, status, body, tone: tone === 'unknown' ? 'muted' : tone,

@@ -1,13 +1,13 @@
-import { clearBlobs, readBlob, removeBlobs, saveFiles, updateAttachmentRefs, withAttachmentLock } from './attachments.js?v=20261204';
-import { eventFields } from './chat.js?v=20261205';
-import { seed } from './data.js?v=20261205';
-import { confirmContent, eventLinkOptions, fileSize, historyView, vehicleEvents } from './history.js?v=20261205';
+import { clearBlobs, readBlob, removeBlobs, saveFiles, updateAttachmentRefs, withAttachmentLock } from './attachments.js?v=20261204b';
+import { eventFields } from './chat.js?v=20261204b';
+import { seed } from './data.js?v=20261204b';
+import { confirmContent, eventLinkOptions, fileSize, historyView, vehicleEvents } from './history.js?v=20261204b';
 import { renderPdfPreview } from './pdf-preview.js';
-import { recordFields, validRecord } from './records.js?v=20261205';
-import { downloadFile, eventLabels } from './reports.js?v=20261205';
-import { settingsView } from './settings.js?v=20261204';
-import { newId, validVehicle } from './store.js?v=20261205';
-import { action, dateText, escape, title } from './ui.js?v=20261204';
+import { recordFields, validRecord } from './records.js?v=20261204b';
+import { downloadFile, eventLabels } from './reports.js?v=20261204b';
+import { settingsView } from './settings.js?v=20261204b';
+import { newId, validVehicle } from './store.js?v=20261204b';
+import { action, dateText, escape, title } from './ui.js?v=20261204b';
 
 const preferenceNames = new Set(['context', 'trips', 'animations', 'reminders', 'language']);
 
@@ -263,7 +263,7 @@ export function createPassport({ store, dialog, modal, render, selected, onReset
       await removeBlobs(files);
       return true;
     } catch {
-      storageWarning = 'The attachment reference was removed. The browser could not clear the stored file. You can retry cleanup with Restore example cars.';
+      storageWarning = 'The attachment reference was removed. The browser could not clear the stored file. You can retry cleanup with Restore starter garage.';
       if (selected()?.id === id) showHistory(id, storageWarning);
       else render();
       return false;
@@ -299,9 +299,9 @@ export function createPassport({ store, dialog, modal, render, selected, onReset
         try {
           await clearBlobs(generation);
           storageWarning = '';
-          showSettings('Example cars restored. Local attachment files were cleared.');
+          showSettings('Starter garage restored. Local attachment files were cleared.');
         } catch {
-          showSettings('Example cars restored. The browser could not clear the stored attachment files.');
+          showSettings('Starter garage restored. The browser could not clear the stored attachment files.');
         }
       });
     } catch {
@@ -372,7 +372,7 @@ export function createPassport({ store, dialog, modal, render, selected, onReset
         }, null, 2), 'application/json;charset=utf-8', 'Car-ing-history.json');
         break;
       case 'reset-demo':
-        modal('Restore example cars', confirmContent('Bring back the example cars? This clears the changes, messages, settings and files saved on this device.',
+        modal('Restore starter garage', confirmContent('Restore the starter garage? This clears the changes, messages, settings and files saved on this device.',
           'Reset', 'reset-confirm', ''), button);
         break;
       case 'reset-confirm': void resetDemo(); break;
