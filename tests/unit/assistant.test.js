@@ -10,7 +10,7 @@ const baseContext = overrides => ({
   settings: { language: 'en' },
   health: {
     status: 'Needs attention', tone: 'attention', coverage: 3, score: 82,
-    body: 'Review flagged demo readings.',
+    body: 'Review flagged example readings.',
     current: { vehicleId: 'demo-mazda', status: 'attention', metrics: { voltage: 12.1, coolantTemp: 92 }, dtcs: [] },
     previous: { vehicleId: 'demo-mazda', metrics: { voltage: 12.6, coolantTemp: 91 }, dtcs: [] },
     alerts: [{ vehicleId: 'demo-mazda', system: 'battery', severity: 'attention', label: 'Battery voltage trend', explanation: 'The current sample is 12.1 V.' }],
@@ -80,22 +80,22 @@ test('additional variants do not collapse into broad intents or create speculati
 test('Spanish and English reply languages follow the message or explicit setting', () => {
   const spanish = ask('¿Cómo está mi carro?');
   assert.equal(spanish.language, 'es');
-  assert.match(spanish.text, /estado|datos|vehículo/i);
+  assert.match(spanish.text, /coche|datos|lecturas/i);
   const english = ask('How is my car doing?');
   assert.equal(english.language, 'en');
-  assert.match(english.text, /coverage|demo|vehicle/i);
+  assert.match(english.text, /example|readings|car/i);
   const configuredSpanish = ask('How is my car doing?', baseContext({ settings: { language: 'es' } }));
   assert.equal(configuredSpanish.language, 'es');
-  assert.match(configuredSpanish.text, /estado|datos|vehículo/i);
+  assert.match(configuredSpanish.text, /coche|datos|lecturas/i);
 });
 
 test('health and measurement replies use only supplied context and avoid safety guarantees', () => {
   const health = ask('How is my car doing?');
-  assert.match(health.text, /3\/5 coverage/i);
-  assert.match(health.text, /cannot establish.*safe/i);
+  assert.match(health.text, /3 of 5 systems/i);
+  assert.match(health.text, /can’t tell you if it’s safe/i);
   const unknown = ask('How is my car doing?', baseContext({ health: { status: 'Unknown', coverage: 0, body: 'No readings.' } }));
-  assert.match(unknown.text, /unknown/i);
-  assert.match(unknown.text, /cannot establish.*safe/i);
+  assert.match(unknown.text, /aren’t enough readings/i);
+  assert.match(unknown.text, /can’t tell you if it’s safe/i);
   const code = ask('What does the check engine light mean?', baseContext({ health: { current: { dtcs: null } } }));
   assert.match(code.text, /no diagnostic codes/i);
   assert.doesNotMatch(code.text, /P0\d{3}/);
@@ -103,9 +103,9 @@ test('health and measurement replies use only supplied context and avoid safety 
   assert.doesNotMatch(ask('Why is my battery flagged?').text, /battery has failed/i);
   assert.match(ask('Is my coolant temperature normal?').text, /92 °C/);
   assert.match(ask('Is my coolant temperature normal?').text, /coolant level is unknown/i);
-  assert.match(ask('Why are my brakes listed as unknown?').text, /unknown/i);
-  assert.match(ask('What about my tires?', baseContext({ health: { current: { metrics: {} } } })).text, /unknown/i);
-  assert.match(ask('What should I check before a road trip?').text, /cannot authorize driving/i);
+  assert.match(ask('Why are my brakes listed as unknown?').text, /pads are/i);
+  assert.match(ask('What about my tires?', baseContext({ health: { current: { metrics: {} } } })).text, /don’t have a tire pressure reading/i);
+  assert.match(ask('What should I check before a road trip?').text, /in-person check/i);
 });
 
 test('intent precedence handles emergency symptoms, overheating, steam and recurring coolant conservatively', () => {
@@ -210,9 +210,9 @@ test('changes compares actual available metrics without claiming broader history
   const comparison = ask('What changed this week?');
   assert.equal(comparison.intent, 'changes');
   assert.match(comparison.text, /battery voltage from 12\.6 to 12\.1 V/i);
-  assert.match(comparison.text, /does not confirm a fault/i);
+  assert.match(comparison.text, /doesn’t mean something is broken/i);
   const missing = ask('What changed this week?', baseContext({ health: { current: { metrics: { voltage: 12.1 } }, previous: null } }));
-  assert.match(missing.text, /no earlier snapshot/i);
+  assert.match(missing.text, /don’t have an earlier reading/i);
 });
 
 test('confirm and cancel are proposals only; engine has no persistence side effects', () => {
@@ -250,7 +250,7 @@ test('fallbacks are useful, varied and safe for HTML-like user text', () => {
   const second = ask('Can you help with the weather?');
   assert.equal(first.intent, 'fallback');
   assert.equal(second.intent, 'fallback');
-  assert.match(first.text, /demo readings|maintenance draft|outside.*scope/i);
+  assert.match(first.text, /here for car questions/i);
   assert.notEqual(first.text, second.text);
   const hostile = ask('<img src=x onerror=alert(1)>');
   assert.equal(hostile.action, null);

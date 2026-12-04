@@ -37,7 +37,7 @@ test('selection persists and store snapshots are detached', () => {
 test('corrupt and unavailable storage keeps UI state and rejects durable mutation', () => {
   const storage = { getItem: () => '{', setItem: () => { throw Error('quota'); } };
   const store = createStore(storage);
-  assert.match(store.getWarning(), /Demo data/);
+  assert.match(store.getWarning(), /example cars/i);
   assert.equal(store.dispatch(state => ({ ...state, activeId: 'demo-march' }), { durable: true }), false);
   assert.equal(store.getState().activeId, 'demo-mazda');
   assert.match(store.getWarning(), /unavailable/);
