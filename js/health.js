@@ -52,21 +52,21 @@ export function alertsFor(state, vehicle, current, previous) {
   });
   const alerts = [];
   if (current?.status === 'critical') alerts.push(make('overheat', 'cooling', 'critical', 'High coolant temperature',
-    'This demo scenario contains a high coolant temperature reading.', current.metrics.coolantTemp + ' °C · Measured, simulated', safetyAction));
-  if (current?.dtcs?.length) alerts.push(make('diagnostic-code', 'engine', 'attention', 'Simulated engine code',
-    'The demo displays ' + current.dtcs.join(', ') + '. A code is a clue for inspection.',
-    'DTC · Measured, simulated', 'Share the code and any symptoms with a mechanic.'));
+    'The example shows the engine running hot.', current.metrics.coolantTemp + ' °C · Example reading', safetyAction));
+  if (current?.dtcs?.length) alerts.push(make('diagnostic-code', 'engine', 'attention', 'Check engine code',
+    'The example shows code ' + current.dtcs.join(', ') + '. A mechanic can use this as a starting point.',
+    'Example code', 'Share the code and any symptoms with a mechanic.'));
   if (Number.isFinite(current?.metrics.voltage) && current.metrics.voltage < 12.4) {
     const prior = previous?.metrics.voltage;
     const trend = Number.isFinite(prior) ? 'Earlier comparison ' + prior.toFixed(1) + ' V. ' : '';
     alerts.push(make('battery-trend', 'battery', 'attention', 'Battery voltage trend',
       trend + 'The current sample is ' + current.metrics.voltage.toFixed(1) + ' V.',
-      'Measured · simulated', 'If starting problems recur, ask for a battery and charging-system check.'));
+      'Example reading', 'If starting problems recur, ask for a battery and charging-system check.'));
   }
   const service = maintenance(state, vehicle);
   if (state.settings.reminders && service.remaining !== null && service.remaining <= Math.min(3000, service.interval * .375)) {
     const detail = service.remaining > 0 ? new Intl.NumberFormat('en-US').format(service.remaining) +
-      ' km to the next demo oil interval.' : 'The configured demo oil interval has been reached.';
+      ' km until your next oil change based on your reminder settings.' : 'Your oil change reminder is due based on the interval you set.';
     alerts.push(make('oil-reminder', 'service', 'recommended', 'Oil service reminder', detail,
       'Estimated · configured example interval', 'Compare this reminder with your owner’s manual and service records.'));
   }
@@ -80,17 +80,17 @@ export function vehicleHealth(state, vehicle) {
   const tone = current?.status || 'unknown';
   const alerts = alertsFor(state, vehicle, current, previous);
   const labels = {
-    good: ['Good condition', 'No urgent issues appear in the available demo readings.'],
-    attention: ['Needs attention', 'Review the flagged demo readings and your service reminders.'],
+    good: ['Good condition', 'The example readings don’t show anything urgent.'],
+    attention: ['Needs attention', 'Here’s what to keep an eye on, along with your service reminders.'],
     critical: ['Critical warning', safetyAction],
-    unknown: ['Unknown', 'There is not enough information to assess this vehicle.'],
+    unknown: ['Unknown', 'There aren’t enough readings to tell how this car is doing yet.'],
   };
   const [status, body] = labels[tone];
   return { current, previous, alerts, status, body, tone: tone === 'unknown' ? 'muted' : tone,
     score: current?.score ?? null, coverage: current?.coverage ?? 0, service: maintenance(state, vehicle) };
 }
 
-export const scanStages = ['Reviewing compatible signals…', 'Checking simulated readings…', 'Preparing the summary…'];
+export const scanStages = ['Looking at the readings available…', 'Checking what stands out…', 'Preparing the summary…'];
 
 export async function simulateScan({ signal, onStage, delay = 485 }) {
   for (const [index, label] of scanStages.entries()) {

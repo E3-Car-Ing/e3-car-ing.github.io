@@ -1,6 +1,6 @@
 # Car-ing
 
-Demo web de bienestar vehicular para E3 for AI Industry, FIME-UANL. El garaje, las lecturas y el asistente usan escenarios ficticios. Los perfiles, conversaciones y archivos que añadas se guardan en tu navegador.
+Car-ing reúne el historial, los recibos y las preguntas sobre tu coche en un mismo lugar. Los coches y lecturas de ejemplo te ayudan a explorar la app. Lo que agregues, desde servicios hasta conversaciones y archivos, se guarda en tu navegador. Proyecto de E3 for AI Industry, FIME-UANL.
 
 La versión 1.0.0 está verificada con SPEC-000 a SPEC-005 aprobadas.
 

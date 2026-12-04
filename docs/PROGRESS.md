@@ -9,3 +9,5 @@
 | 004 History/Settings | VERIFIED | 2026-12-03 · Astra 6.2 high · 31 unitarias acumuladas, 4 escenarios de expediente y 2 de cuota/concurrencia. |
 | 005 QA/Release | VERIFIED | 2026-12-03 · Astra 6.2 high · npm ci, 31 unitarias, 15 smoke, 25 escenarios Playwright/Edge, 8 capturas y 81 archivos verificados en extracción limpia. |
 
+La actualización del pasaporte convierte el historial en una línea de tiempo, permite agregar eventos directamente y da prioridad a la carga de recibos. La revisión de textos distingue las lecturas de ejemplo y mantiene respuestas en inglés y español. Pasaron 31 pruebas unitarias, 15 comprobaciones de arranque y 26 escenarios de navegador en Edge, incluido el nuevo registro de eventos.
+

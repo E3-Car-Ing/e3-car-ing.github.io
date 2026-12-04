@@ -1,18 +1,18 @@
-import { systems, readings } from './health.js';
-import { action, dateText, eventDate, empty, escape, icon, number, title } from './ui.js';
+import { systems, readings } from './health.js?v=20261204';
+import { action, dateText, eventDate, empty, escape, icon, number, title, sourceLabel, recordNote } from './ui.js?v=20261204';
 
 export const eventLabels = {
   oil: 'Oil change', coolant: 'Coolant top-up', brakes: 'Brake inspection',
-  scan: 'Demo scan', tire: 'Tire service', symptom: 'Reported symptom', service: 'Maintenance',
+  scan: 'Car check', tire: 'Tire service', symptom: 'Reported symptom', service: 'Maintenance',
 };
 
 const limits = {
-  engine: 'Diagnostic codes and engine readings are samples. A zero-code result cannot establish vehicle safety.',
-  cooling: 'Temperature is available only in compatible samples. Coolant level is unknown.',
-  battery: 'Voltage can vary with load and conditions. These samples cannot confirm battery condition.',
-  brakes: 'Direct pad wear and braking effectiveness are unknown. Use inspection records and professional checks.',
-  tires: 'Sample pressure covers only the simulated compatible reading. Tread and physical condition are unknown.',
-  service: 'Odometer values are reported or provided by the demo. Oil intervals are configurable examples.',
+  engine: 'These are example engine readings. If your check engine light is on, a mechanic can help even when no code is listed.',
+  cooling: 'This shows temperature when a reading is available. It doesn’t tell you how much coolant is in the car.',
+  battery: 'Battery voltage changes depending on how you measured it. If your car often struggles to start, have the battery checked.',
+  brakes: 'This history doesn’t show how worn the brake pads are. If you notice a change when braking, get the brakes checked.',
+  tires: 'This example shows tire pressure. It can’t tell you how worn the tires are.',
+  service: 'Mileage comes from your entry or the example car. You can change the oil reminder interval in Settings.',
 };
 
 export function systemRows(system, health, vehicle) {
@@ -20,21 +20,21 @@ export function systemRows(system, health, vehicle) {
   if (system.id === 'service') {
     const { remaining, interval, last } = health.service;
     return [
-      { label: 'Odometer', value: number(vehicle.odometerKm) + ' km', source: 'Reported · ' + (vehicle.demoScenario === 'unknown' ? 'owner entry' : 'demo entry') },
-      { label: 'Last oil service', value: last ? eventDate(last) : 'Unknown', source: last?.source || 'Unavailable' },
+      { label: 'Odometer', value: number(vehicle.odometerKm) + ' km', source: vehicle.demoScenario === 'unknown' ? 'Reported by owner' : 'Example mileage' },
+      { label: 'Last oil service', value: last ? eventDate(last) : 'Unknown', source: last ? sourceLabel(last.source) : 'Unavailable' },
       { label: 'Next oil interval', value: remaining === null ? 'Unknown' : remaining > 0 ?
-        number(remaining) + ' km remaining' : 'Due in demo', source: 'Estimated · ' + number(interval) + ' km example' },
+        number(remaining) + ' km remaining' : 'Reminder due', source: 'Estimated · ' + number(interval) + ' km example' },
     ];
   }
   if (system.id === 'brakes') return [{ label: 'Brake pad wear', value: 'Unknown', source: 'Unavailable' }];
   const rows = system.metrics.map(key => ({
     label: readings[key][0], value: Number.isFinite(current?.metrics[key]) ? number(current.metrics[key]) + ' ' + readings[key][1] : 'Unknown',
-    source: Number.isFinite(current?.metrics[key]) ? 'Measured · simulated' : 'Unavailable',
+    source: Number.isFinite(current?.metrics[key]) ? 'Example reading' : 'Unavailable',
     previous: Number.isFinite(health.previous?.metrics[key]) ? number(health.previous.metrics[key]) + ' ' +
       readings[key][1] + ' · ' + dateText(health.previous.timestamp) : null,
   }));
   if (system.id === 'engine') rows.push({ label: 'Diagnostic codes', value: Array.isArray(current?.dtcs) ? current.dtcs.join(', ') || 'None in sample' : 'Unknown',
-    source: Array.isArray(current?.dtcs) ? 'Measured · simulated' : 'Unavailable' });
+    source: Array.isArray(current?.dtcs) ? 'Example reading' : 'Unavailable' });
   if (system.id === 'cooling') rows.push({ label: 'Coolant level', value: 'Unknown', source: 'Unavailable' });
   return rows;
 }
@@ -48,7 +48,7 @@ function readingList(rows, trend) {
 
 export function reportsView(vehicle, health) {
   if (!vehicle) return '<section class="panel">' + empty('No vehicle selected', 'Add a vehicle from Manage garage.') + '</section>';
-  return '<div class="report-top"><p>Available readings and maintenance for this vehicle.</p>' +
+  return '<div class="report-top"><p>Look through your car’s readings and see what to ask your mechanic.</p>' +
     action('Mechanic report', 'mechanic-report', { className: 'primary', icon: 'reports' }) + '</div><div class="system-grid">' +
     systems.map(system => {
       const rows = systemRows(system, health, vehicle);
@@ -66,9 +66,9 @@ export function systemDetail(system, health, vehicle, events) {
   const alert = health.alerts.find(item => item.system === system.id);
   const brakeEvent = system.id === 'brakes' ? events.filter(item => item.type === 'brakes')
     .toReversed().sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0] : null;
-  return '<p>' + escape(limits[system.id]) + '</p><p class="muted">Latest demo snapshot · ' +
+  return '<p>' + escape(limits[system.id]) + '</p><p class="muted">Latest example readings · ' +
     dateText(health.current?.timestamp) + '</p>' + readingList(systemRows(system, health, vehicle), true) +
-    (brakeEvent ? '<p>Latest inspection record · ' + escape(eventDate(brakeEvent)) + ' · ' + escape(brakeEvent.source) +
+    (brakeEvent ? '<p>Latest inspection record · ' + escape(eventDate(brakeEvent)) + ' · ' + escape(sourceLabel(brakeEvent.source)) +
       '</p><p>' + escape(brakeEvent.notes) + '</p>' : '') +
     (alert ? '<p class="' + escape(alert.severity) + '"><strong>' + escape(alert.label) + '</strong> · ' +
       escape(alert.recommendedAction) + '</p>' : '') +
@@ -80,19 +80,19 @@ export function mechanicReport(state, vehicle, health) {
   const events = state.events.filter(item => item.vehicleId === vehicle.id);
   const files = state.attachments.filter(item => item.vehicleId === vehicle.id);
   return [
-    'CAR-ING · MECHANIC REPORT', title(vehicle), 'Odometer · ' + number(vehicle.odometerKm) + ' km (Reported)',
-    'Assessment · ' + health.status + ' · Coverage ' + health.coverage + '/5 · Score ' + (health.score ?? 'Unknown') + ' (Estimated demo)',
-    'Latest demo snapshot · ' + dateText(health.current?.timestamp),
-    '', 'Simulation only. These demo readings cannot diagnose faults or establish that a vehicle is safe to drive.',
+    'CAR-ING · MECHANIC REPORT', title(vehicle), 'Odometer · ' + number(vehicle.odometerKm) + ' km (' + (vehicle.demoScenario === 'unknown' ? 'Reported by owner' : 'Example mileage') + ')',
+    'Assessment · ' + health.status + ' · Coverage ' + health.coverage + '/5 · Score ' + (health.score ?? 'Unknown') + ' (Example data)',
+    'Latest example readings · ' + dateText(health.current?.timestamp),
+    '', 'Example readings are for illustration. They cannot diagnose a problem or tell you whether a car is safe to drive.',
     '', 'NEEDS ATTENTION', ...(health.alerts.length ? health.alerts.map(item =>
-      item.label + ' (' + item.severity + ') · ' + item.explanation + ' · ' + item.evidence + ' · ' + item.recommendedAction) : ['No alerts in available demo data.']),
+      item.label + ' (' + item.severity + ') · ' + item.explanation + ' · ' + item.evidence + ' · ' + item.recommendedAction) : ['No alerts in the readings shown here.']),
     '', 'SYSTEM READINGS',
     ...systems.flatMap(system => [system.label, ...systemRows(system, health, vehicle).map(item =>
       '  ' + item.label + ' · ' + item.value + ' [' + item.source + ']')]),
     '', 'DIGITAL CAR PASSPORT',
     ...(events.length ? events.map(item => (eventLabels[item.type] || item.type) + ' · ' +
       eventDate(item) + ' · ' +
-      (item.mileageKm === null ? 'Unknown km' : number(item.mileageKm) + ' km') + ' · ' + item.source + ' · ' + item.notes) : ['No events recorded.']),
+      (item.mileageKm === null ? 'Unknown km' : number(item.mileageKm) + ' km') + ' · ' + sourceLabel(item.source) + ' · ' + recordNote(item)) : ['No events recorded.']),
     '', 'ATTACHMENTS (names only)',
     ...(files.length ? files.map(item => item.name + ' · ' + number(item.bytes) + ' bytes · ' + dateText(item.timestamp) +
       (item.eventId ? ' · ' + (eventLabels[events.find(event => event.id === item.eventId)?.type] || 'Linked event') : ' · Unlinked') +

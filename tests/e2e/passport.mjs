@@ -112,19 +112,31 @@ async function indexedDbAttachmentCount(page) {
 
 try {
   const { browser } = edge;
+  await scenario('Add Event saves a service from the passport', async page => {
+    await page.getByRole('link', { name: 'History', exact: true }).click();
+    await page.getByRole('button', { name: 'Event', exact: true }).click();
+    const editor = page.getByRole('dialog', { name: 'Add an event' });
+    await editor.getByLabel('Notes', { exact: true }).fill('Replaced the air filter.');
+    await editor.getByRole('button', { name: 'Save event', exact: true }).click();
+    await page.getByText('Event added to your car’s history.', { exact: true }).waitFor();
+    await page.reload();
+    assert.equal((await stateOf(page)).events.find(item => item.notes === 'Replaced the air filter.')?.vehicleId, 'demo-mazda');
+  });
   await scenario('History filters, edits, deletes with confirmation, and isolates vehicles', async page => {
     await persistFixture(page);
     await page.getByRole('link', { name: 'History', exact: true }).click();
-    await page.getByRole('heading', { level: 1, name: 'History', exact: true }).waitFor();
+    await page.getByRole('heading', { level: 1, name: 'Digital Car Passport', exact: true }).waitFor();
     await page.getByLabel('Filter events', { exact: true }).selectOption('oil');
     await page.getByRole('heading', { name: 'Oil change', exact: true }).waitFor();
     assert.equal(await page.getByRole('heading', { name: 'Brake inspection', exact: true }).count(), 0);
     const oilEvent = page.getByRole('heading', { name: 'Oil change', exact: true }).locator('xpath=ancestor::li').first();
+    await oilEvent.getByText('Event details', { exact: true }).click();
     await oilEvent.getByRole('button', { name: 'Edit event', exact: true }).click();
     const editDialog = page.getByRole('dialog', { name: 'Edit event' });
     await editDialog.waitFor();
     await editDialog.getByLabel('Notes', { exact: true }).fill('Edited synthetic oil service note.');
     await editDialog.getByRole('button', { name: /Save|Update event/ }).click();
+    await oilEvent.getByText('Event details', { exact: true }).click();
     await page.getByText('Edited synthetic oil service note.', { exact: true }).waitFor();
     assert.equal((await stateOf(page)).events.find(item => item.id === 'qa-fixture-oil').notes, 'Edited synthetic oil service note.');
 
@@ -144,7 +156,7 @@ try {
   await scenario('Attachments accumulate across batches, persist, link, preview, download and delete', async page => {
     await persistFixture(page);
     await page.getByRole('link', { name: 'History', exact: true }).click();
-    const picker = page.getByLabel('Add attachments', { exact: true });
+    const picker = page.getByLabel('Upload receipt or document', { exact: true });
     await picker.setInputFiles({ name: 'receipt-first.png', mimeType: 'image/png', buffer: png1x1 });
     await page.getByText('receipt-first.png', { exact: true }).waitFor();
     assert.equal(await indexedDbAttachmentCount(page), 1, 'First attachment blob was not stored in IndexedDB');
@@ -200,7 +212,7 @@ try {
   await scenario('Invalid active files and files over the per-file limit are rejected without corrupting History', async page => {
     await persistFixture(page);
     await page.getByRole('link', { name: 'History', exact: true }).click();
-    const picker = page.getByLabel('Add attachments', { exact: true });
+    const picker = page.getByLabel('Upload receipt or document', { exact: true });
     await picker.setInputFiles({ name: 'bad.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg onload="alert(1)"></svg>') });
     await page.getByText(/matching file extension/i).waitFor();
     assert.equal(await page.getByText('bad.svg', { exact: true }).count(), 0);
@@ -226,12 +238,12 @@ try {
   await scenario('Settings persist consent, preferences, export JSON, and reset safely', async page => {
     await persistFixture(page);
     await page.getByRole('link', { name: 'History', exact: true }).click();
-    await page.getByLabel('Add attachments', { exact: true }).setInputFiles({ name: 'reset-fixture.png', mimeType: 'image/png', buffer: png1x1 });
+    await page.getByLabel('Upload receipt or document', { exact: true }).setInputFiles({ name: 'reset-fixture.png', mimeType: 'image/png', buffer: png1x1 });
     await page.getByRole('link', { name: 'Settings', exact: true }).click();
 
     await page.getByRole('checkbox', { name: /Use city and driving profile in chat/ }).check();
-    await page.getByRole('checkbox', { name: /Show simulated trip history/ }).check();
-    await page.getByRole('heading', { name: 'Simulated trips', exact: true }).waitFor();
+    await page.getByRole('checkbox', { name: /Show example trips/ }).check();
+    await page.getByRole('heading', { name: 'Example trips', exact: true }).waitFor();
     await page.getByRole('checkbox', { name: /Maintenance reminders/ }).uncheck();
     await page.getByRole('checkbox', { name: /Animate assistant replies/ }).uncheck();
     await page.getByLabel('Assistant language', { exact: true }).selectOption('es');
@@ -264,14 +276,14 @@ try {
     assert.ok(exported.events.some(item => item.id === 'qa-fixture-brakes'));
     assert.ok(exported.attachments.some(item => item.name === 'reset-fixture.png'));
 
-    await page.getByRole('button', { name: 'Reset demo', exact: true }).click();
+    await page.getByRole('button', { name: 'Restore example cars', exact: true }).click();
     const resetDialog = page.getByRole('dialog');
     await resetDialog.waitFor();
     await page.keyboard.press('Escape');
     assert.ok((await stateOf(page)).events.some(item => item.id === 'qa-fixture-brakes'), 'Escape reset data before confirmation');
-    await page.getByRole('button', { name: 'Reset demo', exact: true }).click();
+    await page.getByRole('button', { name: 'Restore example cars', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Reset', exact: true }).click();
-    await page.getByText('Demo data restored. Local attachment files were cleared.', { exact: true }).waitFor();
+    await page.getByText('Example cars restored. Local attachment files were cleared.', { exact: true }).waitFor();
     state = await stateOf(page);
     assert.equal(state.events.some(item => item.id?.startsWith('qa-fixture-')), false);
     assert.equal(state.attachments.length, 0);

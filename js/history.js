@@ -1,6 +1,6 @@
-import { eventLabels } from './reports.js';
+import { eventLabels } from './reports.js?v=20261204';
 import { fileLimits } from './file-config.js';
-import { action, dateText, eventDate, empty, escape, icon, number } from './ui.js';
+import { action, dateText, eventDate, empty, escape, icon, number, sourceLabel, recordNote } from './ui.js?v=20261204';
 
 export function vehicleEvents(state, vehicle) {
   return state.events.filter(item => item.vehicleId === vehicle?.id).toReversed()
@@ -8,7 +8,8 @@ export function vehicleEvents(state, vehicle) {
 }
 
 export function eventSummary(event) {
-  return eventDate(event) + ' · ' + (event.mileageKm === null ? 'Unknown mileage' : number(event.mileageKm) + ' km');
+  return [event.date || event.dateLabel || event.datePrecision === 'approximate' ? eventDate(event) : '',
+    event.mileageKm === null ? '' : number(event.mileageKm) + ' km', sourceLabel(event.source)].filter(Boolean).join(' · ');
 }
 
 export const fileSize = bytes => bytes < 1024 ? number(bytes) + ' B' :
@@ -19,13 +20,13 @@ const control = (label, command, id) => '<button type="button" class="button sec
 
 function timelineItem(item, files) {
   const linked = files.filter(file => file.eventId === item.id);
-  return '<li><div class="tile">' + icon(item.type === 'scan' ? 'activity' : 'wrench') + '</div><article><h3>' +
-    escape(eventLabels[item.type] || item.type) + '</h3><p class="muted">' + escape(eventSummary(item)) +
-    '</p>' + (item.notes ? '<p class="event-notes">' + escape(item.notes) + '</p>' : '') +
-    '<small class="source-tag">' + escape(item.source) + '</small>' +
+  return '<li><article><h3>' + escape(eventLabels[item.type] || item.type) +
+    '</h3><p class="muted">' + escape(eventSummary(item)) + '</p>' +
     (linked.length ? '<p class="muted">' + linked.map(file => escape(file.name)).join(' · ') + '</p>' : '') +
+    '<details class="event-details"><summary>Event details</summary>' +
+    (item.notes ? '<p class="event-notes">' + escape(recordNote(item)) + '</p>' : '') +
     '<div class="event-tools">' + (item.type === 'scan' ? '' : control('Edit event', 'event-edit', item.id)) +
-    control('Delete event', 'event-delete', item.id) + '</div></article></li>';
+    control('Delete event', 'event-delete', item.id) + '</div></details></article></li>';
 }
 
 function attachmentItem(file, events) {
@@ -44,27 +45,31 @@ function attachmentItem(file, events) {
 export function historyView(state, vehicle, { filter, notice, busy } = {}) {
   const events = vehicleEvents(state, vehicle);
   const files = state.attachments.filter(item => item.vehicleId === vehicle?.id).reverse();
-  if (!vehicle) return '<section class="panel">' + empty('No vehicle selected', 'Add a vehicle from Manage garage.') + '</section>';
+  if (!vehicle) return '<section class="panel"><h1>Digital Car Passport</h1>' +
+    empty('Add a car to get started', 'Use Manage garage to keep records for your car.') + '</section>';
   const filtered = events.filter(item => !filter || filter === 'all' || filter === item.type);
   const options = [['all', 'All events'], ...Object.entries(eventLabels)];
-  return '<div class="passport-grid"><section class="panel history-panel" id="history-events"><div class="section-row"><h2>Digital car passport</h2>' +
-    '<div class="history-filter"><label for="history-filter">Filter events</label><select id="history-filter">' +
+  return '<div class="passport-grid"><section class="panel history-panel" id="history-events"><div class="passport-heading">' +
+    '<div><h1>Digital Car Passport</h1><p class="muted">Maintenance history and documents</p></div>' +
+    action('Event', 'event-create', { icon: 'plus', className: 'passport-action', id: 'add-history-event' }) + '</div>' +
+    (events.length ? '<div class="history-filter"><label for="history-filter">Filter events</label><select id="history-filter">' +
     options.map(([value, label]) => '<option value="' + value + '"' + (value === filter ? ' selected' : '') +
-      '>' + label + '</option>').join('') + '</select></div></div>' +
-    (filtered.length ? '<ol class="timeline">' + filtered.map(item => timelineItem(item, files)).join('') + '</ol>' :
+      '>' + label + '</option>').join('') + '</select></div>' : '') +
+    (filtered.length ? '<ol class="timeline service-timeline">' + filtered.map(item => timelineItem(item, files)).join('') + '</ol>' :
       empty(events.length ? 'No matching events' : 'No records yet', events.length ? 'Choose a different event type.' :
-        'Confirm maintenance in Ask Car-ing or run Check My Car to start a history.')) +
-    (!events.length ? '<p><a href="#home">Go to Home</a></p>' : '') + '</section>' +
-    '<section class="panel history-panel"><div class="section-row"><h2>Attachments</h2></div>' +
-    '<p class="local-copy">Stored on this device. Uploads are kept as files and are not read automatically.</p>' +
-    '<div class="upload-label"><label for="attachment-files"><strong>Add attachments</strong></label>' +
-    '<small id="attachment-limits">JPEG, PNG, WebP or PDF · ' + fileSize(fileLimits.file) + ' per file · ' + fileSize(fileLimits.total) + ' total</small></div>' +
-    '<input id="attachment-files" type="file" aria-describedby="attachment-limits" multiple accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf"' +
-    (busy ? ' disabled' : '') + '>' +
-    '<p class="settings-notice" id="attachment-status" role="status"' + (notice ? '' : ' hidden') + '>' +
-    escape(notice) + '</p>' +
+        'Tap Event to add your first service or note.')) + '</section>' +
+    '<section class="panel history-panel receipt-panel"><h2>Receipts &amp; documents</h2>' +
     (files.length ? '<ul class="timeline files">' + files.map(item => attachmentItem(item, events)).join('') + '</ul>' :
-      empty('No attachments', 'Add a sample receipt or document for this vehicle.')) + '</section></div>';
+      '<div class="receipt-empty">' + icon('file') + '<p>No receipt<br>uploaded yet</p></div>') +
+    '<label class="receipt-upload passport-action" for="attachment-files">' +
+    '<input id="attachment-files" type="file" aria-describedby="attachment-limits attachment-privacy" multiple ' +
+    'accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf"' +
+    (busy ? ' disabled' : '') + '>' + icon('plus') +
+    '<span>' + (busy ? 'Saving your files…' : 'Upload receipt or document') + '</span></label>' +
+    '<p class="local-copy" id="attachment-privacy">Your photos and documents stay on this device.</p>' +
+    '<small id="attachment-limits">JPEG, PNG, WebP or PDF · ' + fileSize(fileLimits.file) + ' each · ' + fileSize(fileLimits.total) + ' total</small>' +
+    '<p class="settings-notice" id="attachment-status" role="status"' + (notice ? '' : ' hidden') + '>' +
+    escape(notice) + '</p></section></div>';
 }
 
 export function eventLinkOptions(events, selectedId) {

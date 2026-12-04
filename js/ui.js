@@ -62,3 +62,15 @@ export function gauge(score, status, tone) {
     (score === null ? '<strong class="unknown-value">—</strong>' : '<strong>' + score + '<span>/100</span></strong>') +
     '<b class="' + tone + '">' + escape(status) + '</b></div></div>';
 }
+export function sourceLabel(source) {
+  if (source === 'Simulated') return 'Example entry';
+  if (source === 'Reported') return 'Reported by owner';
+  return 'Source unknown';
+}
+
+export function recordNote(event) {
+  if (event.source === 'Simulated' && /^Simulated result:/i.test(event.notes || '')) {
+    return 'Review of the example readings. See Reports for the details.';
+  }
+  return event.notes || '';
+}

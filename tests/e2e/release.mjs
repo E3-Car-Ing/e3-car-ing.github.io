@@ -45,7 +45,7 @@ async function verifyViewport(page, width, route) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto(`${baseUrl}/Car-ing/#${route}`, { timeout: 8000 });
   if (route === 'home') await page.getByRole('heading', { level: 1, name: /Mazda 3/ }).waitFor();
-  else await page.getByRole('heading', { level: 1, name: route[0].toUpperCase() + route.slice(1), exact: true }).waitFor();
+  else await page.getByRole('heading', { level: 1, name: route === 'history' ? 'Digital Car Passport' : route[0].toUpperCase() + route.slice(1), exact: true }).waitFor();
   const widthMetrics = await page.evaluate(() => ({
     viewport: window.innerWidth,
     root: document.documentElement.scrollWidth,
@@ -86,7 +86,7 @@ try {
           await touchRun.page.getByRole('heading', { level: 1, name: 'Reports', exact: true }).waitFor();
           await screenshot(touchRun.page, `reports-${profile.suffix}`);
           await touchRun.page.getByRole('link', { name: 'History', exact: true }).click();
-          await touchRun.page.getByRole('heading', { level: 1, name: 'History', exact: true }).waitFor();
+          await touchRun.page.getByRole('heading', { level: 1, name: 'Digital Car Passport', exact: true }).waitFor();
           await screenshot(touchRun.page, `history-${profile.suffix}`);
           await touchRun.page.getByRole('link', { name: 'Home', exact: true }).click();
           await touchRun.page.getByRole('button', { name: 'Ask Car-ing', exact: true }).click();
@@ -105,7 +105,7 @@ try {
       await page.getByRole('heading', { level: 1, name: 'Reports', exact: true }).waitFor();
       await screenshot(page, `reports-${profile.suffix}`);
       await page.getByRole('link', { name: 'History', exact: true }).click();
-      await page.getByRole('heading', { level: 1, name: 'History', exact: true }).waitFor();
+      await page.getByRole('heading', { level: 1, name: 'Digital Car Passport', exact: true }).waitFor();
       await screenshot(page, `history-${profile.suffix}`);
       await page.getByRole('link', { name: 'Home', exact: true }).click();
       await page.getByRole('button', { name: 'Ask Car-ing', exact: true }).click();
@@ -201,12 +201,13 @@ try {
     await input.fill('How is my car doing?');
     await input.press('Enter');
     await chat.getByRole('button', { name: 'Cancel reply', exact: true }).waitFor();
-    await chat.locator('.chat-log .bubble.assistant').filter({ hasText: /3\/5 coverage/ }).waitFor();
+    await chat.locator('.chat-log .bubble.assistant').filter({ hasText: /3 of 5 systems/ }).waitFor();
     assert.equal(await chat.locator('.stream').isVisible(), false, 'Reduced motion still displays a streamed partial message');
   });
 
   await scenario('Malicious valid filename is rendered as text only', async page => {
     await page.getByRole('link', { name: 'History', exact: true }).click();
+    await page.getByLabel('Upload receipt or document', { exact: true }).waitFor();
     const name = '<img src=x onerror=window.__carIngXss=1>.png';
     await page.evaluate(({ name, header }) => {
       const transfer = new DataTransfer();

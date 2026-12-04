@@ -1,4 +1,4 @@
-import { newId } from './store.js';
+import { newId } from './store.js?v=20261204';
 import { attachmentGeneration, databaseName, fileLimits } from './file-config.js';
 import { inspectPdf } from './pdf-preview.js';
 
@@ -113,7 +113,7 @@ export function saveFiles(store, vehicleId, files, limits = fileLimits) {
 async function saveBatch(store, vehicleId, files, limits, generation) {
   if (!files.length) return 0;
   store.refresh();
-  const resetText = 'The demo was reset. Choose the files again for the restored vehicle.';
+  const resetText = 'The example cars were restored. Pick the files again for the car you want.';
   if (attachmentGeneration(store.getState()) !== generation) throw new Error(resetText);
   for (const file of files) {
     const error = await validateAttachment(file, limits);

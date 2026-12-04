@@ -1,13 +1,13 @@
-import { clearBlobs, readBlob, removeBlobs, saveFiles, updateAttachmentRefs, withAttachmentLock } from './attachments.js';
-import { eventFields } from './chat.js';
+import { clearBlobs, readBlob, removeBlobs, saveFiles, updateAttachmentRefs, withAttachmentLock } from './attachments.js?v=20261204';
+import { eventFields } from './chat.js?v=20261204';
 import { seed } from './data.js';
-import { confirmContent, eventLinkOptions, fileSize, historyView, vehicleEvents } from './history.js';
+import { confirmContent, eventLinkOptions, fileSize, historyView, vehicleEvents } from './history.js?v=20261204';
 import { renderPdfPreview } from './pdf-preview.js';
 import { recordFields, validRecord } from './records.js';
-import { downloadFile, eventLabels } from './reports.js';
-import { settingsView } from './settings.js';
-import { newId, validVehicle } from './store.js';
-import { action, dateText, escape, title } from './ui.js';
+import { downloadFile, eventLabels } from './reports.js?v=20261204';
+import { settingsView } from './settings.js?v=20261204';
+import { newId, validVehicle } from './store.js?v=20261204';
+import { action, dateText, escape, title } from './ui.js?v=20261204';
 
 const preferenceNames = new Set(['context', 'trips', 'animations', 'reminders', 'language']);
 
@@ -70,7 +70,7 @@ export function createPassport({ store, dialog, modal, render, selected, onReset
   async function addFiles(vehicle, files) {
     if (busy || !vehicle || !files.length) return;
     busy = true;
-    noteHistory = { id: vehicle.id, text: 'Saving selected attachments…' };
+    noteHistory = { id: vehicle.id, text: 'Saving your receipts and documents…' };
     const picker = document.querySelector('#attachment-files');
     const status = document.querySelector('#attachment-status');
     if (picker) picker.disabled = true;
@@ -119,6 +119,29 @@ export function createPassport({ store, dialog, modal, render, selected, onReset
   function submit(event) {
     const form = event.target;
     const vehicle = selected();
+    if (form.id === 'new-event-form') {
+      event.preventDefault();
+      const record = recordFields(form);
+      const id = form.dataset.vehicleId;
+      const error = form.querySelector('.form-error');
+      if (!validRecord(record) || (record.type === 'symptom' && !record.notes)) {
+        error.textContent = 'Check the date and mileage. If you noticed something, add a short note.';
+        return true;
+      }
+      const saved = store.dispatch(state => {
+        if (state.activeId !== id) return;
+        state.events.push({ ...record, id: newId(), vehicleId: id, source: 'Reported', attachments: [] });
+        return state;
+      }, { durable: true });
+      if (!saved) {
+        error.textContent = 'We couldn’t save this event. Check that the right car is selected and try again.';
+        return true;
+      }
+      filter = 'all';
+      dialog.close();
+      showHistory(id, 'Event added to your car’s history.');
+      return true;
+    }
     if (form.id === 'event-form') {
       event.preventDefault();
       const record = recordFields(form);
@@ -176,7 +199,7 @@ export function createPassport({ store, dialog, modal, render, selected, onReset
         state.settings.interval = interval;
         return state;
       }, { durable: true });
-      showSettings(saved ? 'Demo oil interval saved.' : 'Enter a valid demo oil interval.');
+      showSettings(saved ? 'Oil change reminder updated.' : 'Enter an oil change interval between 100 and 100,000 km.');
       return true;
     }
     return false;
@@ -240,7 +263,7 @@ export function createPassport({ store, dialog, modal, render, selected, onReset
       await removeBlobs(files);
       return true;
     } catch {
-      storageWarning = 'The attachment reference was removed. The browser could not clear the stored file. You can retry cleanup with Reset demo.';
+      storageWarning = 'The attachment reference was removed. The browser could not clear the stored file. You can retry cleanup with Restore example cars.';
       if (selected()?.id === id) showHistory(id, storageWarning);
       else render();
       return false;
@@ -276,9 +299,9 @@ export function createPassport({ store, dialog, modal, render, selected, onReset
         try {
           await clearBlobs(generation);
           storageWarning = '';
-          showSettings('Demo data restored. Local attachment files were cleared.');
+          showSettings('Example cars restored. Local attachment files were cleared.');
         } catch {
-          showSettings('Demo data restored. The browser could not clear the stored attachment files.');
+          showSettings('Example cars restored. The browser could not clear the stored attachment files.');
         }
       });
     } catch {
@@ -299,6 +322,12 @@ export function createPassport({ store, dialog, modal, render, selected, onReset
     const event = events.find(item => item.id === id);
     const file = state.attachments.find(item => item.id === id && item.vehicleId === vehicle?.id);
     switch (command) {
+      case 'event-create':
+        if (vehicle) modal('Add an event', '<p>' + escape(title(vehicle)) + '</p><form id="new-event-form" data-vehicle-id="' +
+          escape(vehicle.id) + '">' + eventFields({ type: 'service' }) +
+          '<div class="dialog-actions"><button class="button primary">Save event</button>' +
+          action('Cancel', 'close') + '</div></form>', button);
+        break;
       case 'event-edit':
         if (event && event.type !== 'scan') modal('Edit event', '<form id="event-form" data-id="' + escape(event.id) +
           '">' + eventFields(event) + '<div class="dialog-actions"><button class="button primary">Save event</button>' +
@@ -343,7 +372,7 @@ export function createPassport({ store, dialog, modal, render, selected, onReset
         }, null, 2), 'application/json;charset=utf-8', 'Car-ing-history.json');
         break;
       case 'reset-demo':
-        modal('Reset demo', confirmContent('Restore the example garage and erase local edits, messages, settings and attachment files?',
+        modal('Restore example cars', confirmContent('Bring back the example cars? This clears the changes, messages, settings and files saved on this device.',
           'Reset', 'reset-confirm', ''), button);
         break;
       case 'reset-confirm': void resetDemo(); break;
