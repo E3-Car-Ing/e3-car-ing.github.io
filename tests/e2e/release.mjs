@@ -201,7 +201,7 @@ try {
     await input.fill('How is my car doing?');
     await input.press('Enter');
     await chat.getByRole('button', { name: 'Cancel reply', exact: true }).waitFor();
-    await chat.locator('.chat-log .bubble.assistant').filter({ hasText: /3\/5 coverage/ }).waitFor();
+    await chat.locator('.chat-log .bubble.assistant').filter({ hasText: /3 of 5 systems/ }).waitFor();
     assert.equal(await chat.locator('.stream').isVisible(), false, 'Reduced motion still displays a streamed partial message');
   });
 
