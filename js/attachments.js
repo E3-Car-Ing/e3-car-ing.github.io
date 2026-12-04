@@ -1,4 +1,4 @@
-import { newId } from './store.js?v=20261204b';
+import { newId } from './store.js?v=20261204d';
 import { attachmentGeneration, databaseName, fileLimits } from './file-config.js';
 import { inspectPdf } from './pdf-preview.js';
 

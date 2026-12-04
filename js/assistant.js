@@ -331,9 +331,14 @@ function questionReply(intent, message, context, history, language) {
         `${when}${source} Time or distance alone cannot show tread condition or predict how long they will last. Look for cuts, bulges, and uneven wear; ask for an inspection if you find damage.${logged}`, null, ['View Reports', 'View History']);
     }
     case 'mileage': {
-      const mileage = Number.isFinite(vehicle.odometerKm) ? (es ? `En el historial aparecen ${new Intl.NumberFormat('es-MX').format(vehicle.odometerKm)} km. Es el kilometraje total del coche, no la distancia de un viaje.` :
-        `The recorded odometer is ${new Intl.NumberFormat('en-US').format(vehicle.odometerKm)} km. That’s the car’s total mileage. Individual trips are tracked separately.`) :
-        (es ? 'No hay una lectura de odómetro disponible para este vehículo.' : 'No odometer reading is available for this vehicle.');
+      if (!Number.isFinite(vehicle.odometerKm)) return replyShape(intent, es ? 'Todavía no hay kilometraje guardado para este coche.' :
+        'There’s no odometer reading saved for this car yet.', null, ['View Reports']);
+      const km = new Intl.NumberFormat(es ? 'es-MX' : 'en-US').format(vehicle.odometerKm);
+      const preloaded = vehicle.demoScenario && vehicle.demoScenario !== 'unknown' && !vehicle.odometerReported;
+      const mileage = preloaded ? (es ? `El kilometraje precargado es de ${km} km. Puedes ingresar el de tu tablero en Manage garage.` :
+        `The preloaded odometer is ${km} km. You can enter your dashboard reading in Manage garage.`) :
+        (es ? `El odómetro guardado marca ${km} km. Es el kilometraje total del coche.` :
+          `The saved odometer reads ${km} km. That’s the car’s total mileage.`);
       return replyShape(intent, mileage, null, ['View Reports']);
     }
     case 'trip': {

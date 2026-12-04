@@ -109,14 +109,15 @@ try {
     } finally { await run.context.close(); }
   });
 
-  await scenario('Camry and new vehicles show missing readings', async () => {
+  await scenario('Camry shows preloaded readings while new vehicles start blank', async () => {
     const run = await openIsolatedPage(browser, baseUrl);
     try {
       const { page } = run;
       page.setDefaultTimeout(8000);
       await page.goto(`${baseUrl}/Car-ing/#home`, { timeout: 8000 });
       await page.getByLabel('Vehicle', { exact: true }).selectOption('demo-camry');
-      await page.getByText('Check soon', { exact: true }).first().waitFor();
+      await page.getByText('Good condition', { exact: true }).first().waitFor();
+      await page.getByRole('button', { name: 'Check My Car', exact: true }).waitFor();
       assert.equal(await page.getByText('High coolant temperature', { exact: true }).count(), 0);
 
       await page.getByRole('button', { name: 'Manage garage', exact: true }).click();
@@ -134,7 +135,7 @@ try {
     } finally { await run.context.close(); }
   });
 
-  await scenario('Reports reflect missing data and provide print/download', async () => {
+  await scenario('Camry reports show its readings and provide print/download', async () => {
     const run = await openIsolatedPage(browser, baseUrl);
     try {
       const { page } = run;
@@ -144,13 +145,15 @@ try {
       await page.getByRole('link', { name: 'Reports', exact: true }).click();
       await page.getByRole('heading', { level: 1, name: 'Reports' }).waitFor();
       await page.getByText('No pressure saved', { exact: true }).first().waitFor();
+      await page.getByText('750 rpm', { exact: true }).waitFor();
+      await page.getByText('12.7 V', { exact: true }).waitFor();
 
       await page.getByRole('button', { name: 'Mechanic report', exact: true }).click();
       const reportDialog = page.getByRole('dialog', { name: /Mechanic report/i });
       await reportDialog.waitFor();
       const reportText = await reportDialog.innerText();
       assert.match(reportText, /2020 Toyota Camry/, 'Report does not identify the selected vehicle');
-      assert.match(reportText, /Odometer · Not recorded/);
+      assert.match(reportText, /Odometer · 78,640 km \(Preloaded mileage\)/);
       assert.doesNotMatch(reportText, /High coolant temperature|P0217/);
       const printed = await page.evaluate(() => {
         window.__carIngPrintCalls = 0;
@@ -170,7 +173,8 @@ try {
       assert.ok(reportPath, 'Downloaded report has no local path');
       const reportBody = await readFile(reportPath, 'utf8');
       assert.match(reportBody, /2020 Toyota Camry/, 'Report does not include selected vehicle');
-      assert.match(reportBody, /Latest readings · Not available/);
+      assert.match(reportBody, /Latest preloaded readings/);
+      assert.match(reportBody, /General maintenance visit/);
       assert.doesNotMatch(reportBody, /High coolant temperature|P0217/);
       await expectNoRuntimeIssues('Mechanic report', run);
     } finally { await run.context.close(); }
