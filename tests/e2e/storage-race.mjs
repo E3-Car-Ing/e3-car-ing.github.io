@@ -57,14 +57,14 @@ try {
         resolve();
       }));
     }));
-    await first.getByRole('button', { name: 'Reset demo' }).click();
+    await first.getByRole('button', { name: 'Restore example cars' }).click();
     await first.getByRole('dialog').getByRole('button', { name: 'Reset', exact: true }).click();
     await first.waitForFunction(async () => (await navigator.locks.query()).pending.length === 1);
     await second.locator('#attachment-files').setInputFiles(sample);
     await first.waitForFunction(async () => (await navigator.locks.query()).pending.length === 2);
     await first.evaluate(() => window.releaseFixtureLock());
-    await first.getByText('Demo data restored. Local attachment files were cleared.').waitFor();
-    await second.getByText(/demo was reset/i).waitFor();
+    await first.getByText('Example cars restored. Local attachment files were cleared.').waitFor();
+    await second.getByText(/example cars were restored/i).waitFor();
     const saved = await second.evaluate(() => JSON.parse(localStorage.getItem('car-ing:v1')));
     assert.equal(saved.attachments.length, 0);
     assert.equal(await blobCount(second), 0);

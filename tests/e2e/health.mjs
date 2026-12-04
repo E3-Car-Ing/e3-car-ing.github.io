@@ -143,7 +143,7 @@ try {
       await page.getByLabel('Vehicle', { exact: true }).selectOption('demo-camry');
       await page.getByRole('link', { name: 'Reports', exact: true }).click();
       await page.getByRole('heading', { level: 1, name: 'Reports' }).waitFor();
-      await page.getByText(/Measured\s*[·•]\s*simulated/i).first().waitFor();
+      await page.getByText(/Example reading/i).first().waitFor();
 
       await page.getByRole('button', { name: 'Mechanic report', exact: true }).click();
       const reportDialog = page.getByRole('dialog', { name: /Mechanic report/i });

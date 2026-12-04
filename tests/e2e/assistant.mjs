@@ -36,7 +36,7 @@ try {
     await page.getByRole('button', { name: 'View Battery details' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Ask Car-ing' }).click();
     const chat = page.getByRole('dialog', { name: 'Ask Car-ing' });
-    await chat.getByText('Demo assistant · simulated responses').waitFor();
+    await chat.getByText('Your car guide').waitFor();
     await chat.getByText('Suggested topic').waitFor();
     assert.equal(await chat.locator('.bubble.user').count(), 0);
     await send(page, 'Cambié el aceite ayer a 62,480 km');
