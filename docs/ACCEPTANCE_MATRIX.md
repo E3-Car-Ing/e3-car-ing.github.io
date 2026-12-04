@@ -25,3 +25,5 @@
 | QA-20 | Teclado, foco, reduced motion | Flujos principales accesibles | VERIFIED · garage.mjs, assistant.mjs y release.mjs · foco, teclado y movimiento reducido |
 | QA-21 | ZIP limpio | index.html y .nojekyll en raíz; extracción y prueba bajo subruta | VERIFIED · verify-package.ps1 y docs/release-files.txt |
 | QA-22 | Navegadores | Reportar Chromium y demás realmente ejecutados; no afirmar dispositivo físico | VERIFIED · Edge 158 en escritorio y emulación touch · qa-report.md |
+| QA-24 | Datos del Camry | Sin kilometraje ni lecturas precargadas. Conserva el historial del propietario al actualizar. | VERIFIED · foundation.test.js, health.test.js y health.mjs |
+| QA-25 | Frenos y llantas | Respuestas ES/EN sobre fechas de cambio, inspección y presión. Cada medición queda asociada a su vehículo. | VERIFIED · assistant.test.js y health.mjs |

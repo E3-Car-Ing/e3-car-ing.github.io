@@ -32,6 +32,7 @@ index.html
 js/app.js
 js/assistant.js
 js/attachments.js
+js/care.js
 js/chat.js
 js/data.js
 js/file-config.js
