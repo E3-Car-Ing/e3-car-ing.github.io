@@ -109,15 +109,15 @@ try {
     } finally { await run.context.close(); }
   });
 
-  await scenario('Critical demo warning and unknown vehicle remain distinct', async () => {
+  await scenario('Camry and new vehicles show missing readings', async () => {
     const run = await openIsolatedPage(browser, baseUrl);
     try {
       const { page } = run;
       page.setDefaultTimeout(8000);
       await page.goto(`${baseUrl}/Car-ing/#home`, { timeout: 8000 });
       await page.getByLabel('Vehicle', { exact: true }).selectOption('demo-camry');
-      await page.getByText('High coolant temperature', { exact: true }).waitFor();
-      await page.getByText('Critical warning', { exact: true }).waitFor();
+      await page.getByText('Unknown', { exact: true }).first().waitFor();
+      assert.equal(await page.getByText('High coolant temperature', { exact: true }).count(), 0);
 
       await page.getByRole('button', { name: 'Manage garage', exact: true }).click();
       await page.getByRole('dialog', { name: 'Manage garage' }).getByRole('button', { name: 'Add vehicle', exact: true }).click();
@@ -134,7 +134,7 @@ try {
     } finally { await run.context.close(); }
   });
 
-  await scenario('Reports reflect critical vehicle and provide safe print/download', async () => {
+  await scenario('Reports reflect missing data and provide print/download', async () => {
     const run = await openIsolatedPage(browser, baseUrl);
     try {
       const { page } = run;
@@ -143,14 +143,15 @@ try {
       await page.getByLabel('Vehicle', { exact: true }).selectOption('demo-camry');
       await page.getByRole('link', { name: 'Reports', exact: true }).click();
       await page.getByRole('heading', { level: 1, name: 'Reports' }).waitFor();
-      await page.getByText(/Example reading/i).first().waitFor();
+      await page.getByText('No pressure saved', { exact: true }).first().waitFor();
 
       await page.getByRole('button', { name: 'Mechanic report', exact: true }).click();
       const reportDialog = page.getByRole('dialog', { name: /Mechanic report/i });
       await reportDialog.waitFor();
       const reportText = await reportDialog.innerText();
       assert.match(reportText, /2020 Toyota Camry/, 'Report does not identify the selected vehicle');
-      assert.match(reportText, /High coolant temperature/, 'Report does not include the selected critical alert');
+      assert.match(reportText, /Odometer · Not recorded/);
+      assert.doesNotMatch(reportText, /High coolant temperature|P0217/);
       const printed = await page.evaluate(() => {
         window.__carIngPrintCalls = 0;
         window.print = () => { window.__carIngPrintCalls++; };
@@ -169,8 +170,33 @@ try {
       assert.ok(reportPath, 'Downloaded report has no local path');
       const reportBody = await readFile(reportPath, 'utf8');
       assert.match(reportBody, /2020 Toyota Camry/, 'Report does not include selected vehicle');
-      assert.match(reportBody, /High coolant temperature/, 'Report does not include selected vehicle alert');
+      assert.match(reportBody, /Latest readings · Not available/);
+      assert.doesNotMatch(reportBody, /High coolant temperature|P0217/);
       await expectNoRuntimeIssues('Mechanic report', run);
+    } finally { await run.context.close(); }
+  });
+  await scenario('Pressure checks persist per vehicle without borrowing readings', async () => {
+    const run = await openIsolatedPage(browser, baseUrl);
+    try {
+      const { page } = run;
+      page.setDefaultTimeout(8000);
+      await page.goto(`${baseUrl}/Car-ing/#reports`);
+      await page.getByLabel('Vehicle', { exact: true }).selectOption('demo-camry');
+      await page.getByRole('button', { name: 'Log tire pressure', exact: true }).click();
+      const form = page.getByRole('dialog', { name: /Log tire pressure/ });
+      await form.getByLabel('Front left (psi)', { exact: true }).fill('31');
+      await form.getByLabel('Rear right (psi)', { exact: true }).fill('34');
+      await form.getByLabel('Front door-label target (psi)', { exact: true }).fill('33');
+      await form.getByLabel('Rear door-label target (psi)', { exact: true }).fill('34');
+      await form.getByRole('button', { name: 'Save pressure check' }).click();
+      await page.reload();
+      await page.getByText('31 psi', { exact: true }).waitFor();
+      await page.getByText(/Below saved target/).waitFor();
+      await page.getByText(/Matches saved target/).waitFor();
+      await page.getByLabel('Vehicle', { exact: true }).selectOption('demo-march');
+      await page.getByText('No pressure saved', { exact: true }).waitFor();
+      assert.equal(await page.getByText('31 psi', { exact: true }).count(), 0);
+      await expectNoRuntimeIssues('Tire pressure log', run);
     } finally { await run.context.close(); }
   });
 } finally {

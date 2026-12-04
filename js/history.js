@@ -1,4 +1,4 @@
-import { eventLabels } from './reports.js?v=20261204';
+import { eventLabels } from './reports.js?v=20261205';
 import { fileLimits } from './file-config.js';
 import { action, dateText, eventDate, empty, escape, icon, number, sourceLabel, recordNote } from './ui.js?v=20261204';
 

@@ -1,6 +1,7 @@
-import { seed } from './data.js';
-import { evaluateSnapshot, readings } from './health.js?v=20261204';
+import { seed } from './data.js?v=20261205';
+import { evaluateSnapshot, readings } from './health.js?v=20261205';
 import { allowedMimes, attachmentGeneration, fileLimits } from './file-config.js';
+import { tirePositions, validPsi, validTargetPsi } from './care.js?v=20261205';
 
 export const storageKey = 'car-ing:v1';
 export const newId = () => crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
@@ -9,15 +10,22 @@ export function validVehicle(vehicle) {
   return vehicle && typeof vehicle.id === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)+$/i.test(vehicle.id) &&
     [vehicle.make, vehicle.model].every(value => typeof value === 'string' && value.trim() && value.length <= 60) &&
     Number.isInteger(vehicle.year) && vehicle.year >= 1886 && vehicle.year <= new Date().getFullYear() + 2 &&
-    Number.isInteger(vehicle.odometerKm) && vehicle.odometerKm >= 0 && vehicle.odometerKm <= 2000000 &&
+    nullableKm(vehicle.odometerKm) &&
     typeof vehicle.city === 'string' && vehicle.city.length <= 80 &&
     ['','mixed','urban','highway'].includes(vehicle.drivingProfile) &&
-    ['unknown','attention','stable','critical'].includes(vehicle.demoScenario);
+    ['unknown','attention','stable','critical'].includes(vehicle.demoScenario) &&
+    (vehicle.tireCheck === undefined || validTireCheck(vehicle.tireCheck));
 }
 
 const collections = ['snapshots', 'events', 'messages', 'attachments'];
 export const isoDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   new Date(value).toJSON()?.slice(0, 10) === value;
+export function validTireCheck(check) {
+  return Boolean(check && isoDay(check.date) && check.psi && check.target &&
+    tirePositions.every(({ key }) => validPsi(check.psi[key])) &&
+    ['front', 'rear'].every(axle => validTargetPsi(check.target[axle])) &&
+    tirePositions.some(({ key }) => check.psi[key] !== null));
+}
 const isoTimestamp = value => typeof value === 'string' && new Date(value).toJSON() === value;
 export const nullableKm = value => value === null || (Number.isInteger(value) && value >= 0 && value <= 2000000);
 function validSnapshot(item) {
@@ -81,6 +89,17 @@ export function createStore(storage) {
   const readState = raw => {
     const parsed = raw === null ? seed() : JSON.parse(raw);
     if (!validState(parsed)) throw new Error('Invalid state');
+    // Older builds bundled artificial sensor values with the Camry profile.
+    // Keep owner records and attachments, and retire those preset readings.
+    const camry = parsed.vehicles.find(vehicle => vehicle.id === 'demo-camry');
+    if (camry?.demoScenario === 'critical') {
+      camry.demoScenario = 'unknown';
+      if (camry.odometerKm === 74910) camry.odometerKm = null;
+      parsed.snapshots = parsed.snapshots.filter(item => item.vehicleId !== camry.id);
+      // Drop the old fictitious entry only if it was never edited or linked to a receipt.
+      parsed.events = parsed.events.filter(item => item.id !== 'seed-coolant-camry' ||
+        item.source !== 'Simulated' || item.attachments.length);
+    }
     return parsed;
   };
   try {

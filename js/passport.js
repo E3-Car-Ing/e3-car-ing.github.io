@@ -1,12 +1,12 @@
 import { clearBlobs, readBlob, removeBlobs, saveFiles, updateAttachmentRefs, withAttachmentLock } from './attachments.js?v=20261204';
-import { eventFields } from './chat.js?v=20261204';
-import { seed } from './data.js';
-import { confirmContent, eventLinkOptions, fileSize, historyView, vehicleEvents } from './history.js?v=20261204';
+import { eventFields } from './chat.js?v=20261205';
+import { seed } from './data.js?v=20261205';
+import { confirmContent, eventLinkOptions, fileSize, historyView, vehicleEvents } from './history.js?v=20261205';
 import { renderPdfPreview } from './pdf-preview.js';
-import { recordFields, validRecord } from './records.js';
-import { downloadFile, eventLabels } from './reports.js?v=20261204';
+import { recordFields, validRecord } from './records.js?v=20261205';
+import { downloadFile, eventLabels } from './reports.js?v=20261205';
 import { settingsView } from './settings.js?v=20261204';
-import { newId, validVehicle } from './store.js?v=20261204';
+import { newId, validVehicle } from './store.js?v=20261205';
 import { action, dateText, escape, title } from './ui.js?v=20261204';
 
 const preferenceNames = new Set(['context', 'trips', 'animations', 'reminders', 'language']);
@@ -324,7 +324,7 @@ export function createPassport({ store, dialog, modal, render, selected, onReset
     switch (command) {
       case 'event-create':
         if (vehicle) modal('Add an event', '<p>' + escape(title(vehicle)) + '</p><form id="new-event-form" data-vehicle-id="' +
-          escape(vehicle.id) + '">' + eventFields({ type: 'service' }) +
+          escape(vehicle.id) + '">' + eventFields({ type: button.dataset.type || 'service' }) +
           '<div class="dialog-actions"><button class="button primary">Save event</button>' +
           action('Cancel', 'close') + '</div></form>', button);
         break;

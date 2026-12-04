@@ -11,3 +11,5 @@
 
 La actualización del pasaporte convierte el historial en una línea de tiempo, permite agregar eventos directamente y da prioridad a la carga de recibos. La revisión de textos distingue las lecturas de ejemplo y mantiene respuestas en inglés y español. Pasaron 31 pruebas unitarias, 15 comprobaciones de arranque y 26 escenarios de navegador en Edge, incluido el nuevo registro de eventos.
 
+La actualización de mantenimiento retira las lecturas precargadas del Camry, permite guardar presión por llanta y añade orientación conversacional sobre el desgaste y las revisiones. El registro manual incluye fecha, presiones y referencias opcionales de la etiqueta del vehículo. Pasaron 33 pruebas unitarias, 15 comprobaciones de arranque y 27 escenarios de navegador en Edge.
+

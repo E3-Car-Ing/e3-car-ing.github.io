@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { evaluateSnapshot } from '../../js/health.js';
 import { seed } from '../../js/data.js';
 import { createStore, validState, validVehicle } from '../../js/store.js';
 import { route } from '../../js/router.js';
@@ -20,7 +21,9 @@ test('versioned deterministic seed and validation', () => {
     assert.equal(validState({ ...seed(), [key]: [{ id: 'incomplete', vehicleId: 'demo-mazda' }] }), false);
   }
   const altered = seed();
-  altered.snapshots.find(item => item.status === 'critical').status = 'good';
+  const hot = evaluateSnapshot({ id: 'hot', vehicleId: 'demo-camry', timestamp: '2026-12-01T16:00:00.000Z',
+    metrics: { coolantTemp: 119 }, dtcs: ['P0217'] });
+  altered.snapshots.push({ ...hot, status: 'good' });
   assert.equal(validState(altered), false);
 });
 
@@ -32,6 +35,28 @@ test('selection persists and store snapshots are detached', () => {
   assert.equal(reloaded.getState().activeId, 'demo-march');
   reloaded.getState().vehicles.pop();
   assert.equal(reloaded.getState().vehicles.length, 3);
+});
+
+test('Older Camry profiles drop preset readings and keep owner records', () => {
+  const storage = memory();
+  const state = seed();
+  const camry = state.vehicles.find(vehicle => vehicle.id === 'demo-camry');
+  camry.demoScenario = 'critical';
+  camry.odometerKm = 74910;
+  camry.tireCheck = { date: '2026-12-01', psi: { frontLeft: 32, frontRight: null, rearLeft: null, rearRight: null },
+    target: { front: 33, rear: null } };
+  state.snapshots.push(evaluateSnapshot({ id: 'old-hot', vehicleId: camry.id, timestamp: '2026-12-01T16:00:00.000Z',
+    metrics: { coolantTemp: 119 }, dtcs: ['P0217'] }));
+  state.events.push({ ...state.events[0], vehicleId: camry.id, id: 'owner-replacement',
+    source: 'Reported', type: 'brake-replacement' });
+  storage.setItem('car-ing:v1', JSON.stringify(state));
+  const saved = createStore(storage).getState();
+  const updated = saved.vehicles.find(vehicle => vehicle.id === camry.id);
+  assert.equal(updated.demoScenario, 'unknown');
+  assert.equal(updated.odometerKm, null);
+  assert.deepEqual(updated.tireCheck, camry.tireCheck);
+  assert.ok(saved.snapshots.every(item => item.vehicleId !== camry.id));
+  assert.ok(saved.events.some(item => item.id === 'owner-replacement'));
 });
 
 test('corrupt and unavailable storage keeps UI state and rejects durable mutation', () => {

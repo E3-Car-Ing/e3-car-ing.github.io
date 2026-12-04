@@ -1,3 +1,6 @@
+import { latestReplacement, tirePositions } from './care.js?v=20261205';
+import { dateText, localDay } from './ui.js?v=20261204';
+
 const suggestions = {
   health: ['How is my car doing?', 'Explain my battery alert', 'When is my next service?'],
   event: ['I changed the oil yesterday', 'I added coolant', 'When is my next service?'],
@@ -11,7 +14,7 @@ const normalize = value => String(value ?? '').toLowerCase().normalize('NFD')
 function languageFor(message, settings) {
   if (settings?.language === 'es') return 'es';
   const text = normalize(message);
-  return /\b(?:como|carro|coche|auto|que|cambio|cambi[eé]|bateria|frenos|llantas|neumaticos|aceite|anticongelante|refrigerante|cuanto|cuantos|cuando|donde|rastreas|ubicacion|viaje|recibo|reporte|mecanico|ayer|hoy|agregue|puse|toca|debo|mi|esta|fallo|ayuda|cancela|confirma|si|hablame|futbol|tal|permite|leer|desgaste|presion|adjunto|tengo|frena)\b/.test(text) ? 'es' : 'en';
+  return /\b(?:como|carro|coche|auto|que|cambio|cambie|cambien|bateria|frenos|balatas|llantas|neumaticos|aceite|anticongelante|refrigerante|cuanto|cuantos|cuando|donde|rastreas|ubicacion|viaje|recibo|reporte|mecanico|ayer|hoy|agregue|puse|toca|debo|mi|esta|fallo|ayuda|cancela|confirma|si|hablame|futbol|tal|permite|leer|desgaste|presion|adjunto|tengo|frena)\b/.test(text) ? 'es' : 'en';
 }
 
 function words(text, pattern) { return pattern.test(text); }
@@ -24,7 +27,7 @@ function vehicleName(vehicle) {
 }
 
 function validDraft(draft, vehicleId) {
-  return Boolean(draft && ['oil', 'coolant', 'brakes', 'tire', 'service', 'symptom'].includes(draft.type) && draft.source === 'Reported' &&
+  return Boolean(draft && ['oil', 'coolant', 'brakes', 'brake-replacement', 'tire', 'tire-replacement', 'service', 'symptom'].includes(draft.type) && draft.source === 'Reported' &&
     (draft.date === null || (typeof draft.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(draft.date))) &&
     ['day', 'approximate', 'unknown'].includes(draft.datePrecision) &&
     (draft.mileageKm === null || (Number.isInteger(draft.mileageKm) && draft.mileageKm >= 0 && draft.mileageKm <= 2000000)) &&
@@ -44,7 +47,34 @@ function parseMileage(text) {
   return { present: true, value: Number.isSafeInteger(value) ? value : null, valid: Number.isSafeInteger(value) && value <= 2000000 };
 }
 
+function relativeMonths(text) {
+  const spanish = text.match(/\bhace (\d{1,3}|un|una) (mes(?:es)?|anos?)\b/);
+  const english = text.match(/\b(\d{1,3}|a|an|one) (months?|years?) ago\b/);
+  const match = spanish || english;
+  if (!match) return null;
+  const count = /^\d+$/.test(match[1]) ? Number(match[1]) : 1;
+  return { count, years: /^(?:ano|year)/.test(match[2]) };
+}
+
+function agoText(relative, spanish) {
+  const { count, years } = relative;
+  const unit = spanish ? (years ? (count === 1 ? 'año' : 'años') : (count === 1 ? 'mes' : 'meses')) :
+    (years ? (count === 1 ? 'year' : 'years') : (count === 1 ? 'month' : 'months'));
+  return spanish ? 'hace ' + count + ' ' + unit : count + ' ' + unit + ' ago';
+}
+
 function parseDate(text, now, language) {
+  const relative = relativeMonths(text);
+  if (relative) {
+    const date = new Date(now);
+    if (!Number.isFinite(date.getTime())) return { date: null, datePrecision: 'unknown' };
+    const day = date.getDate();
+    date.setDate(1);
+    date.setMonth(date.getMonth() - relative.count * (relative.years ? 12 : 1));
+    const last = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+    date.setDate(Math.min(day, last));
+    return { date: localDay(date), datePrecision: 'approximate', dateLabel: null };
+  }
   if (/\b(?:yesterday|ayer)\b/.test(text)) {
     const date = new Date(now);
     if (!Number.isFinite(date.getTime())) return { date: null, datePrecision: 'unknown' };
@@ -77,8 +107,13 @@ function parseDate(text, now, language) {
 }
 
 function describeService(type, language) {
-  if (language === 'es') return type === 'oil' ? 'cambio de aceite' : 'recarga de refrigerante';
-  return type === 'oil' ? 'oil change' : 'coolant top-up';
+  const names = {
+    oil: ['cambio de aceite', 'oil change'], coolant: ['recarga de refrigerante', 'coolant top-up'],
+    'brake-replacement': ['cambio de pastillas', 'brake pad replacement'],
+    'tire-replacement': ['cambio de llantas', 'tire replacement'],
+    brakes: ['revisión de frenos', 'brake check'], tire: ['servicio de llantas', 'tire service'],
+  };
+  return (names[type] || ['servicio', 'service'])[language === 'es' ? 0 : 1];
 }
 
 function makeDraft(type, text, context, language, oldDraft = null) {
@@ -87,7 +122,7 @@ function makeDraft(type, text, context, language, oldDraft = null) {
     return { error: language === 'es' ? 'Ese kilometraje debe estar entre 0 y 2,000,000 km. Corrígelo antes de crear el borrador.' :
       'That odometer value must be between 0 and 2,000,000 km. Please correct it before creating the draft.' };
   }
-  const parsedDate = parseDate(text, context.now ?? new Date(), language);
+  const parsedDate = parseDate(normalize(text), context.now ?? new Date(), language);
   const draft = {
     type,
     date: parsedDate.date,
@@ -125,7 +160,7 @@ function localEvent(history, type) {
 }
 
 function latestOilEvent(history) {
-  return localEvent(history, 'oil').toSorted((a, b) => {
+  return localEvent(history, 'oil').filter(event => event.source === 'Reported').toSorted((a, b) => {
     if (Number.isInteger(a.mileageKm) && Number.isInteger(b.mileageKm) && a.mileageKm !== b.mileageKm) return b.mileageKm - a.mileageKm;
     return String(b.date || '').localeCompare(String(a.date || ''));
   })[0] || null;
@@ -141,20 +176,27 @@ function questionReply(intent, message, context, history, language) {
   const suggestionsForHealth = suggestions.health;
   const es = language === 'es';
   const name = [vehicle.make, vehicle.model].filter(Boolean).join(' ');
+  const timeMentioned = relativeMonths(normalize(message));
+  const replacementWhen = type => {
+    if (timeMentioned && /\b(?:cambie|cambien|reemplace|changed|replaced|instale|installed)\b/.test(normalize(message))) {
+      return es ? 'Me dices que hiciste el cambio ' + agoText(timeMentioned, true) + '. ' :
+        'You said you replaced them ' + agoText(timeMentioned, false) + '. ';
+    }
+    const last = latestReplacement(history, vehicle.id, type);
+    if (!last?.date && !last?.dateLabel) return '';
+    const when = last.date ? new Intl.DateTimeFormat(es ? 'es-MX' : 'en-US', {
+      day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+    }).format(new Date(last.date)) : last.dateLabel;
+    return es ? 'El último cambio que anotaste fue ' + when + '. ' : 'Your last logged replacement was ' + when + '. ';
+  };
 
   switch (intent) {
     case 'health': {
-      const status = String(health.status || 'Unknown').toLowerCase();
-      const summaries = {
-        'good condition': ['Las lecturas de ejemplo no muestran nada urgente.', 'The example readings don’t show anything urgent.'],
-        'needs attention': ['Hay algunas lecturas de ejemplo que vale la pena revisar.', 'A few example readings are worth a closer look.'],
-        'critical warning': ['Hay una alerta importante en las lecturas de ejemplo. Si te está pasando de verdad mientras conduces, detente en un lugar seguro y pide ayuda.',
-          'There’s a serious warning in the example readings. If it’s happening while you’re driving, pull over safely and get help.'],
-        unknown: ['Todavía no hay suficientes lecturas para saber cómo va.', 'There aren’t enough readings to tell how it’s doing yet.'],
-      };
-      const [spanish, english] = summaries[status] || summaries.unknown;
-      return replyShape(intent, es ? `Esto es lo que puedo decirte de ${name || 'tu coche'}. ${spanish} Hay datos de ${health.coverage ?? 0} de 5 sistemas. Estas lecturas no te dicen si es seguro conducir.` :
-        `Here’s what I can tell you about ${name || 'your car'}. ${english} There are readings for ${health.coverage ?? 0} of 5 systems. These readings can’t tell you if it’s safe to drive.`, null, suggestionsForHealth);
+      const detail = current?.availableSignals?.length || health.coverage ?
+        (es ? ` En Reports puedes ver ${health.coverage ?? 0} de 5 sistemas. Esos datos no vienen de los sensores de tu coche.` :
+          ` Reports shows information for ${health.coverage ?? 0} of 5 systems. It doesn’t come from your car’s sensors.`) : '';
+      return replyShape(intent, es ? `Cuéntame qué notas en ${name || 'tu coche'}. No puedo saber cómo está desde aquí, pero puedo orientarte sobre qué revisar.${detail}` :
+        `Tell me what you’ve noticed about ${name || 'your car'}. I can’t check its condition from here, but I can help you decide what to look at.${detail}`, null, suggestionsForHealth);
     }
     case 'changes': {
       if (!health.previous || !current) return replyShape(intent, es ? 'Todavía no tengo una lectura anterior para comparar. En Reports puedes ver lo que hay guardado.' :
@@ -165,26 +207,26 @@ function questionReply(intent, message, context, history, language) {
           const [enName, esName, unit] = metricNames[key] || [key, key, ''];
           return es ? `${esName} de ${health.previous.metrics[key]} a ${value} ${unit}` : `${enName} from ${health.previous.metrics[key]} to ${value} ${unit}`;
         });
-      return replyShape(intent, deltas.length ? (es ? `Esto cambió entre las dos lecturas de ejemplo: ${deltas.join(', ')}. Por sí solo, el cambio no indica una falla.` :
-        `Here’s what changed between the two example readings: ${deltas.join(', ')}. A change alone doesn’t mean something is broken.`) :
-        (es ? 'Las lecturas que puedo comparar se ven iguales. Eso solo describe los dos ejemplos guardados.' :
-          'The readings I can compare look the same. That only tells us about these two examples.'), null, ['Explain my battery alert', 'View Reports']);
+      return replyShape(intent, deltas.length ? (es ? `En Reports aparecen estos cambios: ${deltas.join(', ')}. Esos valores no vienen de los sensores de tu coche.` :
+        `Reports shows these changes: ${deltas.join(', ')}. Those values don’t come from your car’s sensors.`) :
+        (es ? 'Las dos lecturas que aparecen en Reports coinciden. No tengo una medición de tu coche para saber qué cambió.' :
+          'The two readings shown in Reports match. I don’t have a measurement from your car to tell what changed.'), null, ['Explain my battery alert', 'View Reports']);
     }
     case 'battery': {
       const voltage = currentMetric('voltage');
       const previous = Number.isFinite(health.previous?.metrics?.voltage) ? health.previous.metrics.voltage : null;
       const trend = voltage !== null && previous !== null && previous !== voltage ?
-        (es ? ` La lectura anterior era de ${previous.toFixed(1)} V.` : ` The earlier example was ${previous.toFixed(1)} V.`) : '';
+        (es ? ` El valor anterior en Reports es de ${previous.toFixed(1)} V.` : ` The earlier value shown there is ${previous.toFixed(1)} V.`) : '';
       return replyShape(intent, voltage === null ? (es ? 'No tengo una lectura de la batería para este coche. Si le cuesta arrancar varias veces, vale la pena pedir una revisión.' :
         'I don’t have a battery reading for this car. If it often struggles to start, it’s worth asking a mechanic to check it.') :
-        (es ? `La lectura de ejemplo de la batería es de ${voltage.toFixed(1)} V.${trend} Eso, por sí solo, no significa que la batería esté fallando. Si a tu coche le cuesta arrancar seguido, pide que revisen la batería.` :
-          `The example battery reading is ${voltage.toFixed(1)} V.${trend} That alone doesn’t mean the battery is failing. If your car often struggles to start, ask a mechanic to check it.`), null, ['How is my car doing?', 'View Reports']);
+        (es ? `Reports muestra ${voltage.toFixed(1)} V.${trend} No puedo medir la batería de tu coche desde aquí. Si le cuesta arrancar seguido, pide que revisen la batería.` :
+          `Reports shows ${voltage.toFixed(1)} V.${trend} I can’t measure your car’s battery from here. If it often struggles to start, ask a mechanic to check it.`), null, ['How is my car doing?', 'View Reports']);
     }
     case 'engine': {
       const codes = current?.dtcs;
-      const codeText = Array.isArray(codes) ? codes.length ? (es ? `En el ejemplo aparece el código ${codes.join(', ')}. Puede darle una pista al mecánico, aunque no dice por sí solo qué falla.` : `The example shows code ${codes.join(', ')}. It gives a mechanic a starting point, but it can’t tell you what’s wrong on its own.`) :
-        (es ? 'No aparece un código en esta muestra. La ausencia de códigos no descarta un problema.' : 'No code appears in this sample. An empty code list does not rule out a problem.') :
-        (es ? 'No hay códigos de diagnóstico disponibles en la muestra actual.' : 'No diagnostic codes are available in the current sample.');
+      const codeText = codes?.length ? (es ? `Reports muestra ${codes.join(', ')}. No tengo acceso a los códigos de los sensores de tu coche.` :
+        `Reports lists ${codes.join(', ')}. I don’t have access to fault codes from your car’s sensors.`) :
+        (es ? 'No tengo códigos de diagnóstico de los sensores de tu coche.' : 'I don’t have diagnostic codes from your car’s sensors.');
       return replyShape(intent, es ? `${codeText} Si la luz sigue encendida o el vehículo presenta síntomas, comparte los detalles con un mecánico.` :
         `${codeText} If the light stays on or the vehicle has symptoms, share those details with a mechanic.`, null, ['View Reports', 'Prepare a mechanic report']);
     }
@@ -192,44 +234,44 @@ function questionReply(intent, message, context, history, language) {
       const temperature = currentMetric('coolantTemp');
       const coolantAlert = alert('cooling');
       const level = es ? 'El nivel de refrigerante es desconocido.' : 'Coolant level is unknown.';
-      if (coolantAlert?.severity === 'critical') return replyShape(intent, es ? `La lectura de ejemplo muestra una temperatura alta. ${level} Si tu coche se está calentando mientras conduces, detente en un lugar seguro y pide ayuda.` :
-        `The example shows a high temperature. ${level} If your car is overheating while you’re driving, pull over somewhere safe and get help.`, null, ['View Reports', 'Prepare a mechanic report']);
+      if (coolantAlert?.severity === 'critical') return replyShape(intent, es ? `No puedo medir la temperatura de tu coche desde aquí. ${level} Si se está calentando mientras conduces, detente en un lugar seguro y pide ayuda.` :
+        `I can’t measure your car’s temperature from here. ${level} If it’s overheating while you’re driving, pull over somewhere safe and get help.`, null, ['View Reports', 'Prepare a mechanic report']);
       return replyShape(intent, temperature === null ? (es ? `No hay temperatura compatible disponible. ${level} Temperatura y nivel son datos distintos.` :
         `No compatible temperature reading is available. ${level} Temperature and level are different readings.`) :
-        (es ? `El ejemplo marca ${temperature} °C. Para saber qué significa en tu coche, hace falta una lectura real y saber en qué condiciones se tomó. ${level}` :
-          `The example shows ${temperature} °C. To know what that means for your car, you’d need an actual reading and the conditions it was taken in. ${level}`), null, ['View Reports', 'How is my car doing?']);
+        (es ? `Reports muestra ${temperature} °C, pero el valor no viene de los sensores de tu coche. ${level}` :
+          `Reports shows ${temperature} °C, but that value doesn’t come from your car’s sensors. ${level}`), null, ['View Reports', 'How is my car doing?']);
     }
     case 'service_due': {
       const service = health.service || {};
-      const remaining = service.remaining;
+      const remaining = service.last?.source === 'Reported' ? service.remaining : null;
       return replyShape(intent, remaining == null ? (es ? 'Me falta el kilometraje de tu último cambio de aceite para calcular cuándo toca el siguiente. Puedes agregarlo en History.' :
         'I don’t have the mileage from your last oil change, so I can’t estimate when the next one is due. You can add it in History.') :
         (es ? (remaining > 0 ? `Quedan unos ${remaining} km según el recordatorio que tienes configurado. Confirma el intervalo con el manual de tu coche.` : 'Tu recordatorio indica que ya toca el cambio. Confírmalo con el manual y tus registros.') :
           (remaining > 0 ? `About ${remaining} km remain based on your reminder settings. Check your owner’s manual for the right interval.` : 'Your reminder says it’s time for an oil change. Check your owner’s manual and service records.')), null, ['I changed the oil', 'View History']);
     }
     case 'brakes': {
-      const records = localEvent(history, 'brakes');
-      const recordText = records.length ? (es ? `Tienes ${records.length} en el historial de revisiones de frenos.` : `Your history shows ${records.length} brake ${records.length === 1 ? 'check' : 'checks'}.`) :
-        (es ? 'No hay registros de inspección de frenos en el historial de este vehículo.' : 'There are no brake inspection records in this vehicle’s history.');
-      return replyShape(intent, es ? `${recordText} El historial no indica cuánto les queda a las pastillas. Si oyes ruido, sientes vibraciones o notas que frena distinto, pide una revisión. Si se pierde el frenado, detente de forma segura y busca ayuda.` :
-        `${recordText} The history doesn’t tell me how worn the pads are. If you hear a noise, feel shaking, or notice it brakes differently, have it checked. If you lose braking, pull over safely and get help.`, null, ['View History', 'View Reports']);
+      const when = replacementWhen('brake-replacement');
+      return replyShape(intent, es ? `${when}La fecha por sí sola no dice cuánto les queda a las pastillas. Depende de los kilómetros, cómo frenas y cuánto material queda. Pide que midan el grosor en tu próximo servicio. Si oyes un rechinido, sientes vibración o notas que frena distinto, que lo revisen antes.` :
+        `${when}The date alone can’t tell you how long the pads have left. Mileage, how you brake, and the remaining pad material all matter. Ask for a thickness check at your next service. If you hear grinding, feel shaking, or notice a change in braking, get it checked sooner.`,
+        null, ['View History', 'View Reports']);
     }
     case 'tires': {
-      const pressure = currentMetric('pressure');
-      return replyShape(intent, pressure === null ? (es ? 'No tengo una lectura de presión para este coche. Puedes revisarla con un medidor y checar si las llantas tienen desgaste o daños.' :
-        'I don’t have a tire pressure reading for this car. You can check with a gauge and look for wear or damage.') :
-        (es ? `El ejemplo muestra ${pressure} psi. Para saber si tus llantas están bien, mide la presión real y revisa si tienen desgaste o daños.` :
-          `The example shows ${pressure} psi. Check the actual pressure with a gauge and look for wear or damage.`), null, ['View Reports']);
+      const when = replacementWhen('tire-replacement');
+      const check = vehicle.tireCheck;
+      const pressure = check ? tirePositions.filter(({ key }) => Number.isFinite(check.psi?.[key]))
+        .map(({ key, en, es: label }) => (es ? label : en) + ': ' + check.psi[key] + ' psi').join(', ') : '';
+      const logged = pressure ? (es ? ` Tu registro del ${check.date} dice ${pressure}.` :
+        ` Your check on ${dateText(check.date)} shows ${pressure}.`) :
+        (es ? ' No tienes ninguna presión anotada para este coche. Puedes guardarla en Reports.' :
+          ' You haven’t saved a pressure reading for this car. You can add one in Reports.');
+      return replyShape(intent, es ? `${when}Si no las revisaste en el último mes, revísalas hoy. Después, hazlo cada mes y antes de viajes largos. Mide el aire en frío y compáralo con la etiqueta de la puerta del conductor. También revisa desgaste, cortes y bultos.${logged}` :
+        `${when}If you haven’t checked them in the past month, check them today. Then check monthly and before long trips. Measure pressure when the tires are cold and compare it with the driver’s door label. Look for wear, cuts, and bulges too.${logged}`, null, ['View Reports', 'View History']);
     }
     case 'mileage': {
-      const trips = context.settings?.trips && Array.isArray(context.trips) ? context.trips : [];
-      const distance = trips.reduce((sum, trip) => sum + (Number.isFinite(trip.distanceKm) ? trip.distanceKm : 0), 0);
       const mileage = Number.isFinite(vehicle.odometerKm) ? (es ? `En el historial aparecen ${new Intl.NumberFormat('es-MX').format(vehicle.odometerKm)} km. Es el kilometraje total del coche, no la distancia de un viaje.` :
         `The recorded odometer is ${new Intl.NumberFormat('en-US').format(vehicle.odometerKm)} km. That’s the car’s total mileage. Individual trips are tracked separately.`) :
         (es ? 'No hay una lectura de odómetro disponible para este vehículo.' : 'No odometer reading is available for this vehicle.');
-      const summary = trips.length ? (es ? ` Los viajes de ejemplo suman ${distance} km.` :
-        ` The example trips add up to ${distance} km.`) : '';
-      return replyShape(intent, mileage + summary, null, ['View Reports']);
+      return replyShape(intent, mileage, null, ['View Reports']);
     }
     case 'trip': {
       const driving = context.settings?.context ? [vehicle.city, vehicle.drivingProfile].filter(Boolean).join(' · ') : '';
@@ -241,13 +283,13 @@ function questionReply(intent, message, context, history, language) {
     }
     case 'history': {
       const reportLast = health.service?.last;
-      const last = reportLast?.type === 'oil' && reportLast.vehicleId === vehicle.id ? reportLast : null;
+      const last = reportLast?.type === 'oil' && reportLast.vehicleId === vehicle.id && reportLast.source === 'Reported' ? reportLast : null;
       const oil = last || latestOilEvent(history);
       const displayDate = oil?.date || oil?.dateLabel || (es ? 'fecha desconocida' : 'undated');
       const mileageText = oil?.mileageKm == null ? (es ? 'kilometraje desconocido' : 'unknown mileage') :
         `${new Intl.NumberFormat(es ? 'es-MX' : 'en-US').format(oil.mileageKm)} km`;
-      return replyShape(intent, oil ? (es ? `El último cambio de aceite del historial es ${displayDate}${oil.datePrecision === 'approximate' ? ' (aproximado)' : ''}, con ${mileageText}. ${oil.source === 'Simulated' ? 'Es un registro de ejemplo.' : 'Es un dato registrado por el dueño.'}` :
-        `The latest oil-change record is ${displayDate}${oil.datePrecision === 'approximate' ? ' (approximate)' : ''}, with ${mileageText}. ${oil.source === 'Simulated' ? 'This is an example entry.' : 'The owner entered this record.'}`) :
+      return replyShape(intent, oil ? (es ? `Tu último cambio de aceite guardado fue ${displayDate}${oil.datePrecision === 'approximate' ? ' (aproximado)' : ''}, con ${mileageText}.` :
+        `Your last logged oil change was ${displayDate}${oil.datePrecision === 'approximate' ? ' (approximate)' : ''}, with ${mileageText}.`) :
         (es ? 'No hay un cambio de aceite registrado en el historial de este vehículo.' : 'There is no oil-change event in this vehicle’s history.'), null, ['View History', 'I changed the oil']);
     }
     case 'receipt':
@@ -275,6 +317,9 @@ function questionReply(intent, message, context, history, language) {
 }
 
 function computeReply({ vehicleId, message, context = {}, history = [] } = {}) {
+  if (context.vehicle?.id && context.vehicle.id !== vehicleId) {
+    context = { ...context, vehicle: null, health: null };
+  }
   const raw = String(message ?? '').trim();
   const text = normalize(raw);
   const language = languageFor(raw, context.settings);
@@ -317,6 +362,8 @@ function computeReply({ vehicleId, message, context = {}, history = [] } = {}) {
 
   const oilTerm = words(text, /\b(?:oil|aceite|lubricante)\b/);
   const coolantTerm = words(text, /\b(?:coolant|antifreeze|refrigerant|anticongelante|refrigerante)\b/);
+  const brakeTerm = words(text, /\b(?:brake|brakes|freno|frenos|braking|pads|pastillas|balatas)\b/);
+  const tireTerm = words(text, /\b(?:tire|tires|tyre|tyres|llanta|llantas|neumatico|neumaticos|presion|psi)\b/);
   const eventVerb = words(text, /\b(?:changed|replaced|serviced|cambie|reemplace|hice|realice|agregue|añadi|anadi|added|topped up|refilled|recharge|rellene|complete)\b/);
   const negation = words(text, /\b(?:did not|didn't|never|not|no|nunca|no he|no habia|no hice|no cambie|no agregue|no anadi)\b/);
   if (negation && !question && (oilTerm || coolantTerm) && words(text, /\b(?:change|changed|add|added|cambie|hice|agregue|anadi|rellene)\b/)) {
@@ -355,6 +402,16 @@ function computeReply({ vehicleId, message, context = {}, history = [] } = {}) {
 
   const isQuestion = question;
   const futureOrIntent = words(text, /\b(?:might|may|will|going to|plan to|want to|need(?: an?)?\b|should|could|tomorrow|next week|quisiera|necesito|quiero|debo|voy a|planeo|manana)\b/);
+  const careQuestion = (brakeTerm || tireTerm) && /\b(?:cuanto|cuanta|cuando|deberia|vida util|vida les queda|how long|when|how much|life left)\b/.test(text);
+  const alreadyChanged = /\b(?:(?:i|we) (?:just )?(?:changed|replaced|installed)|cambie|reemplace|instale)\b/.test(text);
+  if (!question && !careQuestion && !futureOrIntent && !negation && alreadyChanged && brakeTerm !== tireTerm) {
+    const type = brakeTerm ? 'brake-replacement' : 'tire-replacement';
+    const intent = brakeTerm ? 'brakes' : 'tires';
+    const created = makeDraft(type, raw, context, language, pending?.type === type ? pending : null);
+    if (created.error) return replyShape(intent, created.error, null, suggestions.event);
+    const care = questionReply(intent, raw, context, scopedHistory, language);
+    return replyShape(intent, care.text + ' ' + created.reply, { type: 'draft', draft: created.draft }, care.suggestions);
+  }
   if (!isQuestion && !futureOrIntent && eventVerb && oilTerm) {
     const created = makeDraft('oil', raw, context, language, pending?.type === 'oil' ? pending : null);
     if (created.error) return replyShape('oil_event', created.error, null, suggestions.event);
@@ -373,12 +430,12 @@ function computeReply({ vehicleId, message, context = {}, history = [] } = {}) {
     words(text, /\b(?:battery|bateria|voltaje|voltage)\b/) ? 'battery' :
     words(text, /\b(?:check engine|engine light|diagnostic code|dtc|luz del motor|check motor|codigo de motor)\b/) ? 'engine' :
     words(text, /\b(?:coolant|antifreeze|refrigerant|cooling|temperature|temperatura|anticongelante|refrigerante)\b/) ? 'cooling' :
+    (brakeTerm && !/\b(?:obd|compatib|support.*brake|brake pad data|permite leer.*desgaste)\b/.test(text)) ? 'brakes' :
+    tireTerm ? 'tires' :
     words(text, /\b(?:odometer|mileage|kilometers have i driven|kilometres have i driven|kilometraje|cuantos kilometros|odometro)\b/) ? 'mileage' :
     words(text, /\b(?:last oil change|oil history|service history|historial|cuando fue.*aceite|ultimo cambio|when did i last (?:change|replace) (?:my|the) oil)\b/) ? 'history' :
     words(text, /\b(?:next service|service due|when.*oil|how often.*oil|until.*oil service|need an? oil change|need to change.*oil|might change.*oil|proximo servicio|cuando.*aceite|toca.*servicio|proximo cambio|necesito.*aceite|quiero cambiar.*aceite)\b/) ? 'service_due' :
-    words(text, /\b(?:obd|compatib|support.*brake|brake pad data|desgaste de.*freno|pastillas.*leer|permite leer.*desgaste)\b/) ? 'obd' :
-    words(text, /\b(?:brake|brakes|freno|frenos|braking|pads|pastillas)\b/) ? 'brakes' :
-    words(text, /\b(?:tire|tires|tyre|tyres|llanta|llantas|neumatico|neumaticos|presion)\b/) ? 'tires' :
+    words(text, /\b(?:obd|compatib|support.*brake|brake pad data|pastillas.*leer|permite leer.*desgaste)\b/) ? 'obd' :
     words(text, /\b(?:road trip|trip|before traveling|viaje|antes de viajar|carretera|lista para un viaje)\b/) ? 'trip' :
     words(text, /\b(?:receipt|upload|attach|photo|foto|recibo|subir|adjunt)\b/) ? 'receipt' :
     words(text, /\b(?:mechanic report|report for mechanic|report.*mechanic|make.*report.*mechanic|prepare.*report.*mechanic|reporte.*mecanico|reporte para el mecanico)\b/) ? 'mechanic' :
@@ -389,7 +446,11 @@ function computeReply({ vehicleId, message, context = {}, history = [] } = {}) {
 }
 
 export function reply(request = {}) {
-  return { ...computeReply(request), language: languageFor(request.message, request.context?.settings) };
+  const result = computeReply(request);
+  const emoji = { health: '🚗', battery: '🔋', brakes: '🔧', tires: '🛞', emergency: '⚠️',
+    receipt: '🧾', history: '📔', service_due: '🔧' }[result.intent];
+  return { ...result, text: emoji ? emoji + ' ' + result.text : result.text,
+    language: languageFor(request.message, request.context?.settings) };
 }
 
 export const engine = { reply };

@@ -49,7 +49,7 @@ test('a corrupt blob reference cannot expose files in a different vehicle', () =
   assert.equal(validState(state), false);
 });
 
-test('trip and profile context affect the assistant only with opt-in', () => {
+test('Profile context is opt-in and stored trips never supply vehicle mileage', () => {
   const { settings, vehicles: [vehicle] } = seed();
   const reply = message => engine.reply({
     vehicleId: vehicle.id, message, context: { vehicle, settings, trips: tripsFor({ trips: true }, vehicle.id) },
@@ -59,6 +59,7 @@ test('trip and profile context affect the assistant only with opt-in', () => {
   settings.context = true;
   settings.trips = true;
   assert.match(reply('Before a road trip'), /Monterrey/);
-  assert.match(reply('Tell me my mileage'), /54 km/);
+  assert.doesNotMatch(reply('Tell me my mileage'), /54 km/);
+  assert.ok(tripsFor(settings, vehicle.id).length > 0);
   assert.deepEqual(tripsFor(settings, 'custom-vehicle'), []);
 });

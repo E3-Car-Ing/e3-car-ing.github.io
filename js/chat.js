@@ -1,9 +1,8 @@
-import { engine } from './assistant.js?v=20261204';
-import { vehicleHealth } from './health.js?v=20261204';
-import { commitDraft, editableTypes, makeDraft, recordFields, sameRecord, validRecord } from './records.js';
-import { eventLabels } from './reports.js?v=20261204';
-import { newId } from './store.js?v=20261204';
-import { tripsFor } from './settings.js?v=20261204';
+import { engine } from './assistant.js?v=20261205';
+import { vehicleHealth } from './health.js?v=20261205';
+import { commitDraft, editableTypes, makeDraft, recordFields, sameRecord, validRecord } from './records.js?v=20261205';
+import { eventLabels } from './reports.js?v=20261205';
+import { newId } from './store.js?v=20261205';
 import { action, eventDate, escape, icon, number, title } from './ui.js?v=20261204';
 
 const prompts = {
@@ -25,7 +24,7 @@ const startersEs = [
 const contextualLinks = {
   receipt: ['Go to History', 'history'], history: ['Go to History', 'history'], service_due: ['Go to History', 'history'],
   mechanic: ['Open Reports', 'reports'], battery: ['See Reports', 'reports'], cooling: ['See Reports', 'reports'],
-  privacy: ['Open Settings', 'settings'],
+  privacy: ['Open Settings', 'settings'], brakes: ['See brakes in Reports', 'reports'], tires: ['See tire pressure in Reports', 'reports'],
 };
 const reassurance = {
   saved: ['Saved to this vehicle’s History.', 'Guardé el registro en el historial de este vehículo.'],
@@ -45,12 +44,10 @@ function message(store, vehicleId, role, text) {
 
 function logEntries(messages) {
   return messages.map(item => {
-    const text = item.role === 'assistant' ? item.text
-      .replace(/\b(?:el demo|este demo)\b/gi, 'Car-ing')
-      .replace(/\bde demostración\b/gi, 'de ejemplo')
-      .replace(/\bsimulad([ao]s?)\b/gi, 'de ejemplo')
-      .replace(/\bsimulated\b/gi, 'example')
-      .replace(/\bdemo\b/gi, 'example') : item.text;
+    const oldSensorReply = item.role === 'assistant' && /\b(?:demo|simulation|simulated|examples?|samples?|demostraci[oó]n|simulad[ao]s?|ejemplos?|de muestra)\b/i.test(item.text);
+    const text = oldSensorReply ? (/[¿¡áéíóúñ]|\b(?:coche|llantas|lectura|tu auto)\b/i.test(item.text) ?
+      '🚗 Esa respuesta anterior se basaba en datos que no venían de tu coche. Pregúntame de nuevo y te ayudo con lo que tengas guardado.' :
+      '🚗 That earlier reply used readings that didn’t come from your car. Ask me again and I’ll help with what you’ve saved.') : item.text;
     return '<div class="bubble ' + item.role + '"><span>' +
       (item.role === 'user' ? 'You' : 'Car-ing') + '</span><p>' + escape(text) + '</p></div>';
   }).join('');
@@ -223,9 +220,8 @@ export function createChat(store, onChange) {
       const conversation = state.messages.filter(item => item.vehicleId === id).slice(-8);
       const profile = state.settings.context && vehicle ? vehicle : vehicle ?
         { ...vehicle, city: '', drivingProfile: '' } : undefined;
-      const trips = tripsFor(state.settings, id);
       const result = await engine.reply({ vehicleId: id, message: text, history,
-        context: { vehicle: profile, health, settings: state.settings, draft: state.drafts[id], conversation, trips } });
+        context: { vehicle: profile, health, settings: state.settings, draft: state.drafts[id], conversation } });
       const animations = state.settings.animations && !matchMedia('(prefers-reduced-motion: reduce)').matches;
       const useHistory = ['history', 'service_due', 'cooling', 'brakes', 'coolant_event'].includes(result.intent);
       const stage = () => {
