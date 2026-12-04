@@ -207,6 +207,7 @@ try {
 
   await scenario('Malicious valid filename is rendered as text only', async page => {
     await page.getByRole('link', { name: 'History', exact: true }).click();
+    await page.getByLabel('Upload receipt or document', { exact: true }).waitFor();
     const name = '<img src=x onerror=window.__carIngXss=1>.png';
     await page.evaluate(({ name, header }) => {
       const transfer = new DataTransfer();
