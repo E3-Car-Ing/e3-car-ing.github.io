@@ -1,7 +1,7 @@
-import { seed } from './data.js?v=20261205';
-import { evaluateSnapshot, readings } from './health.js?v=20261205';
+import { seed } from './data.js?v=20261204b';
+import { evaluateSnapshot, readings } from './health.js?v=20261204b';
 import { allowedMimes, attachmentGeneration, fileLimits } from './file-config.js';
-import { tirePositions, validPsi, validTargetPsi } from './care.js?v=20261205';
+import { tirePositions, validPsi, validTargetPsi } from './care.js?v=20261204b';
 
 export const storageKey = 'car-ing:v1';
 export const newId = () => crypto.randomUUID?.() || Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
@@ -11,6 +11,10 @@ export function validVehicle(vehicle) {
     [vehicle.make, vehicle.model].every(value => typeof value === 'string' && value.trim() && value.length <= 60) &&
     Number.isInteger(vehicle.year) && vehicle.year >= 1886 && vehicle.year <= new Date().getFullYear() + 2 &&
     nullableKm(vehicle.odometerKm) &&
+    (vehicle.odometerReported === undefined || typeof vehicle.odometerReported === 'boolean') &&
+    (vehicle.carePlans === undefined || Boolean(vehicle.carePlans && !Array.isArray(vehicle.carePlans) &&
+      typeof vehicle.carePlans === 'object' && Object.entries(vehicle.carePlans).every(([type, plan]) =>
+        carePlanTypes.includes(type) && validCarePlan(plan)))) &&
     typeof vehicle.city === 'string' && vehicle.city.length <= 80 &&
     ['','mixed','urban','highway'].includes(vehicle.drivingProfile) &&
     ['unknown','attention','stable','critical'].includes(vehicle.demoScenario) &&
@@ -18,6 +22,12 @@ export function validVehicle(vehicle) {
 }
 
 const collections = ['snapshots', 'events', 'messages', 'attachments'];
+export const carePlanTypes = ['tire-replacement', 'brake-replacement'];
+export function validCarePlan(plan) {
+  return Boolean(plan &&
+    (plan.distanceKm === null || (Number.isInteger(plan.distanceKm) && plan.distanceKm >= 1 && plan.distanceKm <= 2000000)) &&
+    (plan.months === null || (Number.isInteger(plan.months) && plan.months >= 1 && plan.months <= 1200)));
+}
 export const isoDay = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   new Date(value).toJSON()?.slice(0, 10) === value;
 export function validTireCheck(check) {
@@ -106,7 +116,7 @@ export function createStore(storage) {
     persistedRaw = storage.getItem(storageKey);
     state = readState(persistedRaw);
   } catch {
-    warning = 'We couldn’t read your saved data, so we opened the example cars.';
+    warning = 'We couldn’t read your saved data, so we opened the starter garage.';
   }
 
   function refresh() {

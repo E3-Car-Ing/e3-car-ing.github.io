@@ -26,11 +26,11 @@ export const escape = value => String(value ?? '').replace(/[&<>"']/g, character
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[character]);
 
-export const number = value => value === null || value === undefined ? 'Unknown' : new Intl.NumberFormat('en-US').format(value);
+export const number = value => value === null || value === undefined ? 'Check soon' : new Intl.NumberFormat('en-US').format(value);
 export const title = vehicle => vehicle ? vehicle.year + ' ' + vehicle.make + ' ' + vehicle.model : 'Your garage';
 export const dateText = value => value ? new Intl.DateTimeFormat('en-US', {
   month: 'short', day: 'numeric', year: 'numeric', ...(value.length === 10 ? { timeZone: 'UTC' } : {}),
-}).format(new Date(value)) : 'Unknown';
+}).format(new Date(value)) : 'Check soon';
 export const localDay = date => [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'),
   String(date.getDate()).padStart(2, '0')].join('-');
 export const eventDate = item => item.datePrecision === 'approximate' ?
@@ -63,14 +63,18 @@ export function gauge(score, status, tone) {
     '<b class="' + tone + '">' + escape(status) + '</b></div></div>';
 }
 export function sourceLabel(source) {
-  if (source === 'Simulated') return 'Example entry';
+  if (source === 'Simulated') return 'Preloaded record';
   if (source === 'Reported') return 'Reported by owner';
-  return 'Source unknown';
+  return 'Source unavailable';
 }
 
 export function recordNote(event) {
   if (event.source === 'Simulated' && /^Simulated result:/i.test(event.notes || '')) {
-    return 'Review of the example readings. See Reports for the details.';
+    return 'Review of the preloaded readings. See Reports for the details.';
+  }
+  if (event.source === 'Simulated' && /^Example (?:visual inspection|oil and filter service)\b/i.test(event.notes || '')) {
+    const note = event.notes.slice('Example '.length);
+    return note[0].toUpperCase() + note.slice(1);
   }
   return event.notes || '';
 }

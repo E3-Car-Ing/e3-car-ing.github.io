@@ -1,4 +1,4 @@
-import { action, dateText, empty, escape, icon, number } from './ui.js?v=20261204';
+import { action, dateText, empty, escape, icon, number } from './ui.js?v=20261204b';
 
 const sampleTrips = {
   'demo-mazda': [
@@ -35,14 +35,14 @@ export function settingsView(state, vehicle, notice) {
     '<section class="panel settings-card"><div class="card-heading"><div class="tile">' + icon('shield') +
     '</div><div><h2>Privacy and context</h2><p>Optional data access</p></div></div>' +
     toggle(settings, 'context', 'Use city and driving profile in chat', 'Allows contextual replies for your selected vehicle.') +
-    toggle(settings, 'trips', 'Show example trips', 'See what a trip history looks like with example trips. Car-ing doesn’t use GPS.') +
-    (settings.trips ? '<div class="trip-preview"><h3>Example trips</h3>' + (trips.length ? '<ul>' +
+    toggle(settings, 'trips', 'Show preloaded trips', 'View the preloaded travel records. Car-ing doesn’t use GPS.') +
+    (settings.trips ? '<div class="trip-preview"><h3>Preloaded trips</h3>' + (trips.length ? '<ul>' +
       trips.map(trip => '<li>' + dateText(trip.date) + ' · ' + number(trip.distanceKm) + ' km · ' +
-        trip.drivingProfile + '</li>').join('') + '</ul>' : '<p>No sample trips for this vehicle.</p>') + '</div>' : '') +
+        trip.drivingProfile + '</li>').join('') + '</ul>' : '<p>No preloaded trips for this vehicle.</p>') + '</div>' : '') +
     '</section>' +
     '<section class="panel settings-card"><div class="card-heading"><div class="tile">' + icon('activity') +
     '</div><div><h2>Preferences</h2><p>Maintenance and assistant</p></div></div>' +
-    toggle(settings, 'reminders', 'Maintenance reminders', 'Shows configured example oil reminders in Home.') +
+    toggle(settings, 'reminders', 'Maintenance reminders', 'Shows your oil reminder in Home.') +
     toggle(settings, 'animations', 'Animate assistant replies', 'Controls activity animation and progressive reply text.') +
     '<div class="preference-field"><label for="assistant-language">Assistant language</label><select id="assistant-language" name="language" data-preference>' +
     '<option value="en"' + (settings.language === 'en' ? ' selected' : '') + '>English</option>' +
@@ -56,5 +56,5 @@ export function settingsView(state, vehicle, notice) {
     '<dl class="data-summary"><div><dt>Vehicles</dt><dd>' + state.vehicles.length + '</dd></div><div><dt>History entries</dt><dd>' +
     state.events.length + '</dd></div><div><dt>Attachments</dt><dd>' + state.attachments.length + '</dd></div></dl>' +
     '<div class="dialog-actions">' + (vehicle ? action('Export history JSON', 'export-history', { icon: 'download' }) : '') +
-    action('Restore example cars', 'reset-demo') + '</div></section></div>';
+    action('Restore starter garage', 'reset-demo') + '</div></section></div>';
 }

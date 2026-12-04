@@ -1,9 +1,9 @@
-import { engine } from './assistant.js?v=20261205';
-import { vehicleHealth } from './health.js?v=20261205';
-import { commitDraft, editableTypes, makeDraft, recordFields, sameRecord, validRecord } from './records.js?v=20261205';
-import { eventLabels } from './reports.js?v=20261205';
-import { newId } from './store.js?v=20261205';
-import { action, eventDate, escape, icon, number, title } from './ui.js?v=20261204';
+import { engine } from './assistant.js?v=20261204b';
+import { vehicleHealth } from './health.js?v=20261204b';
+import { commitDraft, editableTypes, makeDraft, recordFields, sameRecord, validRecord } from './records.js?v=20261204b';
+import { eventLabels } from './reports.js?v=20261204b';
+import { newId } from './store.js?v=20261204b';
+import { action, eventDate, escape, icon, number, title } from './ui.js?v=20261204b';
 
 const prompts = {
   engine: 'What does the check engine light mean?',
@@ -47,7 +47,10 @@ function logEntries(messages) {
     const oldSensorReply = item.role === 'assistant' && /\b(?:demo|simulation|simulated|examples?|samples?|demostraci[oó]n|simulad[ao]s?|ejemplos?|de muestra)\b/i.test(item.text);
     const text = oldSensorReply ? (/[¿¡áéíóúñ]|\b(?:coche|llantas|lectura|tu auto)\b/i.test(item.text) ?
       '🚗 Esa respuesta anterior se basaba en datos que no venían de tu coche. Pregúntame de nuevo y te ayudo con lo que tengas guardado.' :
-      '🚗 That earlier reply used readings that didn’t come from your car. Ask me again and I’ll help with what you’ve saved.') : item.text;
+      '🚗 That earlier reply used readings that didn’t come from your car. Ask me again and I’ll help with what you’ve saved.') :
+      item.role === 'assistant' ? item.text.replace(/\bunknown date and odometer\b/gi, 'the date and odometer left blank')
+        .replace(/\bunknown mileage\b/gi, 'mileage left blank').replace(/\bis unknown\b/gi, 'still needs checking')
+        .replace(/\bunknown\b/gi, 'Check soon') : item.text;
     return '<div class="bubble ' + item.role + '"><span>' +
       (item.role === 'user' ? 'You' : 'Car-ing') + '</span><p>' + escape(text) + '</p></div>';
   }).join('');
@@ -78,9 +81,9 @@ function preview(draft, editing, busy) {
       '<div class="dialog-actions"><button class="button primary">Update draft</button>' +
       action('Back', 'draft-back') + '</div></form>' :
       '<p>Reported · ' + escape(eventDate(draft)) +
-      ' · ' + (draft.mileageKm === null ? 'Unknown mileage' : number(draft.mileageKm) + ' km') + '</p>' +
+      ' · ' + (draft.mileageKm === null ? 'Mileage · Check soon' : number(draft.mileageKm) + ' km') + '</p>' +
       (draft.notes ? '<p>' + escape(draft.notes) + '</p>' : '') +
-      (draft.datePrecision === 'unknown' || draft.mileageKm === null ? '<p>Confirm to keep the missing fields unknown, or edit to add them.</p>' : '') +
+      (draft.datePrecision === 'unknown' || draft.mileageKm === null ? '<p>You can add the missing details now or save and come back later.</p>' : '') +
       actions) + '</section>';
 }
 
